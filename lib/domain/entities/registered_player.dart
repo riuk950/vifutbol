@@ -8,6 +8,7 @@ class RegisteredPlayer {
   final int shirtNumber;
   final PlayerPosition position;
   final bool isEligible;
+  final String? photoUrl;
 
   const RegisteredPlayer({
     required this.id,
@@ -16,6 +17,7 @@ class RegisteredPlayer {
     required this.shirtNumber,
     required this.position,
     this.isEligible = false,
+    this.photoUrl,
   });
 
   /// Document identifier normalized for case-insensitive and trimmed uniqueness checks.
@@ -28,6 +30,7 @@ class RegisteredPlayer {
     int? shirtNumber,
     PlayerPosition? position,
     bool? isEligible,
+    String? photoUrl,
   }) {
     return RegisteredPlayer(
       id: id ?? this.id,
@@ -36,6 +39,7 @@ class RegisteredPlayer {
       shirtNumber: shirtNumber ?? this.shirtNumber,
       position: position ?? this.position,
       isEligible: isEligible ?? this.isEligible,
+      photoUrl: photoUrl ?? this.photoUrl,
     );
   }
 
@@ -47,10 +51,14 @@ class RegisteredPlayer {
       'shirtNumber': shirtNumber,
       'position': position.name,
       'isEligible': isEligible,
+      'photoUrl': ?photoUrl,
     };
   }
 
   factory RegisteredPlayer.fromJson(Map<String, dynamic> json) {
+    final rawPhoto = (json['photoUrl'] ?? json['photo_url']) as String?;
+    final normalizedPhoto =
+        rawPhoto != null && rawPhoto.trim().isNotEmpty ? rawPhoto.trim() : null;
     return RegisteredPlayer(
       id: json['id'] as String,
       fullName: json['fullName'] as String,
@@ -61,6 +69,7 @@ class RegisteredPlayer {
         orElse: () => PlayerPosition.midfielder,
       ),
       isEligible: json['isEligible'] as bool? ?? false,
+      photoUrl: normalizedPhoto,
     );
   }
 
@@ -73,10 +82,18 @@ class RegisteredPlayer {
         other.documentId == documentId &&
         other.shirtNumber == shirtNumber &&
         other.position == position &&
-        other.isEligible == isEligible;
+        other.isEligible == isEligible &&
+        other.photoUrl == photoUrl;
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, fullName, documentId, shirtNumber, position, isEligible);
+  int get hashCode => Object.hash(
+    id,
+    fullName,
+    documentId,
+    shirtNumber,
+    position,
+    isEligible,
+    photoUrl,
+  );
 }

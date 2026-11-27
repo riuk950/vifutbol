@@ -19,6 +19,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_button.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/teams/widgets/invite_player_to_team_modal.dart';
 import 'package:vifutbol/presentation/teams/widgets/kick_pulse_team_crest.dart';
 import 'package:vifutbol/application/providers/team_join_requests_providers.dart';
@@ -639,17 +640,11 @@ class _PlayerRowCard extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          CircleAvatar(
+          KickPulsePlayerAvatar(
+            key: Key('roster_player_avatar_${player.id}'),
+            fullName: player.fullName,
+            photoUrl: player.photoUrl,
             radius: 20,
-            backgroundColor: KickPulseColors.surfaceElevated,
-            child: Text(
-              '#${player.shirtNumber}',
-              style: const TextStyle(
-                color: KickPulseColors.accentElectric,
-                fontWeight: FontWeight.w900,
-                fontSize: 15,
-              ),
-            ),
           ),
           const SizedBox(width: KickPulseRadiiSpacing.spaceSm),
           Expanded(

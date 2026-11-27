@@ -61,6 +61,7 @@ class PlayerDossier {
       isEligible: player.isEligible,
       teamName: teamName,
       teamShortCode: teamShortCode,
+      photoUrl: player.photoUrl,
       documentId: player.documentId.trim().isNotEmpty ? player.documentId.trim() : null,
     );
   }

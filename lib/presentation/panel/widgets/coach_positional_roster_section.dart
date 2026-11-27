@@ -8,6 +8,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dar
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/teams/models/team_squad_roster.dart';
 
 /// Positional roster section displayed in [CoachPanelContent] (HU 20.2).
@@ -79,27 +80,13 @@ class CoachPositionalRosterSection extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 6.0),
                     child: Row(
                     children: [
-                      Container(
-                        width: 28,
-                        height: 28,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: KickPulseColors.surfaceSubtle,
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: KickPulseColors.borderSubtle,
-                            width: 1,
-                          ),
-                        ),
-                        child: Text(
-                          '#${item.shirtNumber}',
-                          style: KickPulseTypography.microBadge.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: KickPulseColors.textPrimary,
-                          ),
-                        ),
+                      KickPulsePlayerAvatar(
+                        key: Key('coach_roster_player_avatar_${item.player.id}'),
+                        fullName: item.fullName,
+                        photoUrl: item.player.photoUrl,
+                        radius: 18,
                       ),
-                      const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceSm),
                       Expanded(
                         child: Text(
                           item.fullName,

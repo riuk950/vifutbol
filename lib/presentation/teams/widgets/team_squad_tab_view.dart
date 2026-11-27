@@ -11,6 +11,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dar
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
 import 'package:vifutbol/presentation/teams/models/team_squad_roster.dart';
 
@@ -154,34 +155,11 @@ class TeamSquadTabView extends ConsumerWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        // Tabular shirt number badge
-                        Container(
-                          key: Key('team_squad_player_shirt_${p.id}'),
-                          width: 38,
-                          height: 38,
-                          decoration: BoxDecoration(
-                            color: KickPulseColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(
-                              KickPulseRadiiSpacing.chipRadius,
-                            ),
-                            border: Border.all(
-                              color: KickPulseColors.borderSubtle,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            '#${p.shirtNumber}',
-                            style:
-                                KickPulseTypography.statMetric(
-                                  size: 15,
-                                  weight: FontWeight.w800,
-                                  color: KickPulseColors.accentElectric,
-                                ).copyWith(
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                          ),
+                        KickPulsePlayerAvatar(
+                          key: Key('team_squad_player_avatar_${p.id}'),
+                          fullName: p.fullName,
+                          photoUrl: p.photoUrl,
+                          radius: 19,
                         ),
                         const SizedBox(width: KickPulseRadiiSpacing.spaceSm),
 

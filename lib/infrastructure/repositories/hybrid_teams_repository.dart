@@ -339,22 +339,22 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
       }
 
       if (team.players.isNotEmpty) {
-        final playerRows = team.players
-            .map(
-              (p) => <String, dynamic>{
-                'id': HybridRepositorySupport.ensureUuid(p.id, 'player'),
-                'tournament_team_id': safeTeamId,
-                'tournament_id': safeTournamentId,
-                'full_name': p.fullName,
-                'document_id': p.documentId,
-                'normalized_document_id': p.normalizedDocumentId,
-                'shirt_number': p.shirtNumber,
-                'position': p.position.name,
-                'is_eligible': p.isEligible,
-                'updated_at': nowIso,
-              },
-            )
-            .toList();
+        final playerRows = team.players.map((p) {
+          final photoUrl = p.photoUrl?.trim();
+          return <String, dynamic>{
+            'id': HybridRepositorySupport.ensureUuid(p.id, 'player'),
+            'tournament_team_id': safeTeamId,
+            'tournament_id': safeTournamentId,
+            'full_name': p.fullName,
+            'document_id': p.documentId,
+            'normalized_document_id': p.normalizedDocumentId,
+            'shirt_number': p.shirtNumber,
+            'position': p.position.name,
+            'is_eligible': p.isEligible,
+            if (photoUrl != null && photoUrl.isNotEmpty) 'photo_url': photoUrl,
+            'updated_at': nowIso,
+          };
+        }).toList();
         await client
             .schema(schema)
             .from('players')
@@ -468,6 +468,9 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
               orElse: () => PlayerPosition.midfielder,
             ),
             isEligible: p['is_eligible'] as bool? ?? false,
+            photoUrl: (p['photo_url'] as String?)?.trim().isNotEmpty == true
+                ? (p['photo_url'] as String).trim()
+                : null,
           ),
         )
         .toList();
@@ -592,6 +595,9 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
             orElse: () => PlayerPosition.midfielder,
           ),
           isEligible: row['is_eligible'] as bool? ?? false,
+          photoUrl: (row['photo_url'] as String?)?.trim().isNotEmpty == true
+              ? (row['photo_url'] as String).trim()
+              : null,
         );
 
         items.add(

@@ -13,6 +13,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dar
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
 
@@ -171,18 +172,11 @@ class _PlayersDirectoryScreenState
                           onTap: () => _onPlayerTapped(context, item),
                           child: Row(
                             children: [
-                              CircleAvatar(
+                              KickPulsePlayerAvatar(
+                                key: Key('player_avatar_${p.id}'),
+                                fullName: p.fullName,
+                                photoUrl: p.photoUrl,
                                 radius: 20,
-                                backgroundColor:
-                                    KickPulseColors.surfaceElevated,
-                                child: Text(
-                                  '#${p.shirtNumber}',
-                                  style: const TextStyle(
-                                    color: KickPulseColors.accentElectric,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 15,
-                                  ),
-                                ),
                               ),
                               const SizedBox(
                                 width: KickPulseRadiiSpacing.spaceMd,

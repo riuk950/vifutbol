@@ -684,10 +684,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byKey(const Key('team_squad_player_shirt_p-gk')),
+          find.byKey(const Key('team_squad_player_avatar_p-gk')),
           findsOneWidget,
         );
-        expect(find.text('#1'), findsOneWidget);
+        expect(find.text('#1'), findsNothing);
         expect(find.text('Marc-André ter Stegen'), findsOneWidget);
         expect(
           find.byKey(const Key('team_squad_player_position_badge_p-gk')),
@@ -706,10 +706,10 @@ void main() {
           findsOneWidget,
         );
         expect(
-          find.byKey(const Key('team_squad_player_shirt_p-fwd')),
+          find.byKey(const Key('team_squad_player_avatar_p-fwd')),
           findsOneWidget,
         );
-        expect(find.text('#9'), findsOneWidget);
+        expect(find.text('#9'), findsNothing);
         expect(find.text('Robert Lewandowski'), findsOneWidget);
         expect(
           find.byKey(const Key('team_squad_player_position_badge_p-fwd')),
