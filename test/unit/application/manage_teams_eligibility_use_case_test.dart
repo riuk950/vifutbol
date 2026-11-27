@@ -143,7 +143,19 @@ void main() {
   });
 
   group('ManageTeamsEligibilityUseCase - Team Registration', () {
-    test('coach can register a valid team', () async {
+    test('coach can register an autonomous team and organizer can register in tournament', () async {
+      final autonomous = TournamentTeam(
+        id: 'team-auto-1',
+        name: 'Atlético Autónomo FC',
+        shortCode: 'aaf',
+      );
+      final savedAuto = await useCase.registerOrUpdateTeam(
+        team: autonomous,
+        actorRole: UserRole.coach,
+      );
+      expect(savedAuto.name, equals('Atlético Autónomo FC'));
+      expect(savedAuto.shortCode, equals('AAF'));
+
       final team1 = TournamentTeam(
         id: 'team-1',
         tournamentId: openTournament.id,
@@ -154,7 +166,7 @@ void main() {
       final saved = await useCase.registerOrUpdateTeam(
         team: team1,
         tournament: openTournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
 
       expect(saved.name, equals('Atlético Norte FC'));
@@ -202,7 +214,7 @@ void main() {
           () => useCase.registerOrUpdateTeam(
             team: team,
             tournament: openTournament,
-            actorRole: UserRole.organizer,
+            actorRole: UserRole.coach,
           ),
           throwsA(isA<UnauthorizedRoleFailure>()),
         );
@@ -223,7 +235,7 @@ void main() {
           () => useCase.registerOrUpdateTeam(
             team: team,
             tournament: closedTournament,
-            actorRole: UserRole.coach,
+            actorRole: UserRole.organizer,
           ),
           throwsA(
             isA<TeamEligibilityValidationFailure>().having(
@@ -248,7 +260,7 @@ void main() {
         () => useCase.registerOrUpdateTeam(
           team: shortNameTeam,
           tournament: openTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         ),
         throwsA(
           isA<TeamEligibilityValidationFailure>().having(
@@ -270,7 +282,7 @@ void main() {
         () => useCase.registerOrUpdateTeam(
           team: invalidCodeTeam,
           tournament: openTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         ),
         throwsA(
           isA<TeamEligibilityValidationFailure>().having(
@@ -295,7 +307,7 @@ void main() {
         await useCase.registerOrUpdateTeam(
           team: team1,
           tournament: openTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
 
         final duplicateTeam = TournamentTeam(
@@ -309,7 +321,7 @@ void main() {
           () => useCase.registerOrUpdateTeam(
             team: duplicateTeam,
             tournament: openTournament,
-            actorRole: UserRole.coach,
+            actorRole: UserRole.organizer,
           ),
           throwsA(
             isA<TeamEligibilityValidationFailure>().having(
@@ -332,7 +344,7 @@ void main() {
         final savedOther = await useCase.registerOrUpdateTeam(
           team: teamInOtherTournament,
           tournament: otherTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
 
         expect(savedOther.tournamentId, equals('tour-other'));
@@ -411,7 +423,7 @@ void main() {
           shortCode: 'DVF',
         ),
         tournament: openTournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
     });
 
@@ -550,7 +562,7 @@ void main() {
             shortCode: 'ATN',
           ),
           tournament: openTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
 
         const playerTeamA = RegisteredPlayer(
@@ -627,7 +639,7 @@ void main() {
             shortCode: 'DV2',
           ),
           tournament: otherTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
 
         const playerInOtherTournament = RegisteredPlayer(
@@ -721,7 +733,7 @@ void main() {
             shortCode: 'RSC',
           ),
           tournament: openTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
       });
 
@@ -1094,6 +1106,24 @@ void main() {
       );
       final remaining = await repository.loadTeams();
       expect(remaining.any((t) => t.id == autonomous.id), isFalse);
+    });
+
+    test('blocks coach from registering team when personal profile is incomplete', () async {
+      final team = TournamentTeam(
+        id: 'coach-incomplete-1',
+        coachId: 'coach-owner-1',
+        name: 'Pendiente FC',
+        shortCode: 'PFC',
+      );
+
+      await expectLater(
+        () => useCase.registerOrUpdateTeam(
+          team: team,
+          actorRole: UserRole.coach,
+          isCoachProfileComplete: false,
+        ),
+        throwsA(isA<UnauthorizedRoleFailure>()),
+      );
     });
   });
 }

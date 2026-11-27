@@ -7605,6 +7605,18 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No puedes eliminar un equipo que ya tiene partidos registrados'**
   String get coachPanelDeleteTeamBlockedMatches;
+
+  /// Mensaje cuando un entrenador intenta registrar un equipo sin haber completado su perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Debes completar tus datos personales y de entrenador antes de registrar un equipo.'**
+  String get coachIncompleteProfileTeamRegistrationMessage;
+
+  /// Botón para dirigir al entrenador al formulario de datos personales
+  ///
+  /// In es, this message translates to:
+  /// **'Completar mis datos'**
+  String get coachCompleteProfileAction;
 }
 
 class _AppLocalizationsDelegate

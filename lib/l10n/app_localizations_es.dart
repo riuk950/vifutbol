@@ -4404,4 +4404,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get coachPanelDeleteTeamBlockedMatches =>
       'No puedes eliminar un equipo que ya tiene partidos registrados';
+
+  @override
+  String get coachIncompleteProfileTeamRegistrationMessage =>
+      'Debes completar tus datos personales y de entrenador antes de registrar un equipo.';
+
+  @override
+  String get coachCompleteProfileAction => 'Completar mis datos';
 }

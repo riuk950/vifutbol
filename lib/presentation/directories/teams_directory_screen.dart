@@ -6,6 +6,7 @@ import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
+import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
@@ -60,8 +61,15 @@ class _TeamsDirectoryScreenState extends ConsumerState<TeamsDirectoryScreen> {
     );
   }
 
-  void _openCreateTeamScreen(BuildContext context) {
-    Navigator.of(context).pushNamed('/teams/create');
+  Future<void> _openCreateTeamScreen(BuildContext context) async {
+    final saved = await Navigator.of(context).pushNamed('/teams/create');
+    if (saved != true || !mounted) return;
+    await ref.read(teamsDirectoryControllerProvider.notifier).refreshTeams();
+    if (!mounted) return;
+    final activeRole = ref.read(authControllerProvider).session?.user.activeRole;
+    if (activeRole == UserRole.coach && context.mounted) {
+      Navigator.of(context).pushNamed('/panel');
+    }
   }
 
   Future<void> _handleRefresh() async {

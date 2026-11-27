@@ -84,6 +84,20 @@ class CoachPanelContent extends ConsumerWidget {
       );
   }
 
+  Future<void> _openTeamForm(
+    BuildContext context,
+    WidgetRef ref,
+    String routeName, {
+    Object? arguments,
+  }) async {
+    final saved = await Navigator.of(
+      context,
+    ).pushNamed(routeName, arguments: arguments);
+    if (saved == true && context.mounted) {
+      await ref.read(teamsControllerProvider.notifier).loadTeams();
+    }
+  }
+
   void _onManageRosterAction(
     BuildContext context,
     WidgetRef ref,
@@ -292,9 +306,12 @@ class CoachPanelContent extends ConsumerWidget {
                 ),
                 onPressed: isSaving
                     ? null
-                    : () => Navigator.of(
+                    : () => _openTeamForm(
                         context,
-                      ).pushNamed('/teams/edit', arguments: item),
+                        ref,
+                        '/teams/edit',
+                        arguments: item,
+                      ),
               ),
               IconButton(
                 key: Key('coach_team_delete_${item.id}'),
@@ -366,7 +383,7 @@ class CoachPanelContent extends ConsumerWidget {
                       icon: const Icon(Icons.add, size: 20),
                       variant: KickPulseButtonVariant.primary,
                       onPressed: () =>
-                          Navigator.of(context).pushNamed('/teams/create'),
+                          _openTeamForm(context, ref, '/teams/create'),
                     ),
                   ],
                 ),
@@ -416,7 +433,7 @@ class CoachPanelContent extends ConsumerWidget {
               TextButton.icon(
                 key: const Key('coach_action_add_another_team'),
                 onPressed: () =>
-                    Navigator.of(context).pushNamed('/teams/create'),
+                    _openTeamForm(context, ref, '/teams/create'),
                 icon: const Icon(Icons.add, size: 18),
                 label: Text(l10n.coachPanelAddAnotherTeamAction),
               ),

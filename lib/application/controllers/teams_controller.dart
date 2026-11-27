@@ -89,6 +89,7 @@ class TeamsController extends StateNotifier<TeamsCatalogState> {
     ChampionshipTournament? tournament,
     String coachId = 'coach-seed-1',
     UserRole actorRole = UserRole.coach,
+    bool isCoachProfileComplete = true,
   }) async {
     if (state.isSaving) return false;
 
@@ -113,6 +114,7 @@ class TeamsController extends StateNotifier<TeamsCatalogState> {
         team: team,
         tournament: tournament,
         actorRole: actorRole,
+        isCoachProfileComplete: isCoachProfileComplete,
       );
 
       final updatedTeams = await teamsRepository.loadTeams();
@@ -164,7 +166,7 @@ class TeamsController extends StateNotifier<TeamsCatalogState> {
         secondaryColorHex: secondaryColorHex,
         crestUrl: crestUrl,
         clearCrestUrl: clearCrestUrl,
-        tournamentId: tournament?.id ?? '',
+        tournamentId: tournament?.id ?? existingTeam.tournamentId,
       );
 
       final saved = await manageTeamsEligibilityUseCase.registerOrUpdateTeam(

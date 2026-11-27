@@ -6,10 +6,9 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:uuid/uuid.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
+import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/document_scanner_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
-import 'package:vifutbol/application/providers/tournaments_providers.dart';
-import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
 import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/infrastructure/storage/supabase_document_storage_repository.dart';
@@ -70,7 +69,6 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
   bool _isSubmitting = false;
 
   DateTime? _foundedDate;
-  String? _selectedTournamentId;
   int _primaryColorHex = kTeamDistinctiveColorPalette[0];
   int _secondaryColorHex = kTeamDistinctiveColorPalette[1];
   String? _localCrestPath;
@@ -98,9 +96,6 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     if (initial != null) {
       _shortCodeEditedManually = true;
       _foundedDate = initial.foundedDate;
-      _selectedTournamentId = initial.tournamentId.trim().isNotEmpty
-          ? initial.tournamentId
-          : null;
       _primaryColorHex = initial.primaryColorHex;
       _secondaryColorHex = initial.secondaryColorHex;
       final existingCrest = initial.crestUrl?.trim();
@@ -414,6 +409,17 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
       return;
     }
 
+    final isCoachProfileComplete =
+        actorRole != UserRole.coach ||
+        _isEditMode ||
+        (authState.session?.user.isProfileCompleteForActiveRole ?? false);
+    if (!isCoachProfileComplete) {
+      setState(
+        () => _errorMessage = l10n.coachIncompleteProfileTeamRegistrationMessage,
+      );
+      return;
+    }
+
     setState(() {
       _submittedOnce = true;
       _errorMessage = null;
@@ -431,13 +437,6 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final tournamentsState = ref.read(tournamentsControllerProvider);
-      final selectedTournament = _selectedTournamentId != null
-          ? tournamentsState.tournaments
-              .where((t) => t.id == _selectedTournamentId)
-              .firstOrNull
-          : null;
-
       final coachId = authState.session?.user.id ?? 'coach-seed-1';
       final teamName = _nameController.text.trim();
       final shortCode = _shortCodeController.text.trim().toUpperCase();
@@ -480,7 +479,6 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               secondaryColorHex: _secondaryColorHex,
               crestUrl: resolvedCrestUrl,
               clearCrestUrl: _crestRemoved && _localCrestPath == null,
-              tournament: selectedTournament,
               actorUserId: coachId,
               actorRole: actorRole,
             )
@@ -492,14 +490,22 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
               primaryColorHex: _primaryColorHex,
               secondaryColorHex: _secondaryColorHex,
               crestUrl: resolvedCrestUrl,
-              tournament: selectedTournament,
               coachId: coachId,
               actorRole: actorRole,
+              isCoachProfileComplete: isCoachProfileComplete,
             );
 
       if (!mounted) return;
 
       if (success) {
+        try {
+          await ref
+              .read(teamsDirectoryControllerProvider.notifier)
+              .refreshTeams();
+        } catch (_) {
+          // Directory provider may be uninitialized in isolated widget tests.
+        }
+        if (!mounted) return;
         _isDirty = false;
         _isSubmitting = false;
         ScaffoldMessenger.of(context)
@@ -542,24 +548,11 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
     final actorRole = authState.session?.user.activeRole ?? UserRole.fan;
     final isAuthorized =
         actorRole == UserRole.coach || actorRole == UserRole.organizer;
+    final needsCoachProfileCompletion =
+        !_isEditMode &&
+        actorRole == UserRole.coach &&
+        !(authState.session?.user.isProfileCompleteForActiveRole ?? false);
 
-    final tournamentsState = ref.watch(tournamentsControllerProvider);
-    final openTournaments = tournamentsState.tournaments
-        .where((t) => t.status == TournamentStatus.openRegistration)
-        .toList();
-    final existingTournament =
-        _isEditMode && widget.initialTeam!.tournamentId.trim().isNotEmpty
-        ? tournamentsState.tournaments
-              .where((t) => t.id == widget.initialTeam!.tournamentId)
-              .firstOrNull
-        : null;
-    final isTournamentLocked =
-        _isEditMode &&
-        existingTournament != null &&
-        existingTournament.status != TournamentStatus.openRegistration;
-    final dropdownTournaments = isTournamentLocked
-        ? [existingTournament]
-        : openTournaments;
     final isSaving =
         _isSubmitting || ref.watch(teamsControllerProvider).isSaving;
 
@@ -609,6 +602,43 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                             l10n.unauthorizedTeamCreationMessage,
                             textAlign: TextAlign.center,
                             style: KickPulseTypography.bodyPrimary,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : needsCoachProfileCompletion
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceLg),
+                    child: KickPulseCard(
+                      key: const Key('create_team_incomplete_profile_banner'),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.person_outline,
+                            size: 40,
+                            color: KickPulseColors.accentWarning,
+                          ),
+                          const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+                          Text(
+                            l10n.coachIncompleteProfileTeamRegistrationMessage,
+                            textAlign: TextAlign.center,
+                            style: KickPulseTypography.bodyPrimary,
+                          ),
+                          const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
+                          KickPulseButton(
+                            key: const Key(
+                              'create_team_complete_profile_button',
+                            ),
+                            label: l10n.coachCompleteProfileAction,
+                            icon: const Icon(Icons.edit_note, size: 18),
+                            isFullWidth: true,
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pushNamed('/profile/coach-personal-data'),
                           ),
                         ],
                       ),
@@ -1026,56 +1056,6 @@ class CreateTeamScreenState extends ConsumerState<CreateTeamScreen> {
                                     .toList(growable: false),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
-
-                        // 4. Optional Tournament Enrollment
-                        KickPulseCard(
-                          child: DropdownButtonFormField<String?>(
-                            key: const Key('create_team_tournament_dropdown'),
-                            isExpanded: true,
-                            initialValue:
-                                dropdownTournaments.any(
-                                  (t) => t.id == _selectedTournamentId,
-                                )
-                                ? _selectedTournamentId
-                                : null,
-                            dropdownColor: KickPulseColors.surfaceElevated,
-                            style: KickPulseTypography.bodyPrimary,
-                            decoration: InputDecoration(
-                              labelText: l10n.createTeamTournamentLabel,
-                              helperText: isTournamentLocked
-                                  ? l10n.editTeamTournamentLockedHelper
-                                  : null,
-                              helperMaxLines: 2,
-                              prefixIcon: const Icon(
-                                Icons.emoji_events_outlined,
-                              ),
-                            ),
-                            items: [
-                              DropdownMenuItem<String?>(
-                                value: null,
-                                child: Text(l10n.createTeamNoTournamentOption),
-                              ),
-                              ...dropdownTournaments.map(
-                                (tourn) => DropdownMenuItem<String?>(
-                                  value: tourn.id,
-                                  child: Text(
-                                    tourn.name,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            onChanged: isTournamentLocked
-                                ? null
-                                : (val) {
-                                    setState(() {
-                                      _selectedTournamentId = val;
-                                      _isDirty = true;
-                                    });
-                                  },
                           ),
                         ),
                         const SizedBox(height: KickPulseRadiiSpacing.spaceLg),

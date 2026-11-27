@@ -254,4 +254,99 @@ void main() {
       verify(() => teamsRepo.deleteTeam('t-del-1')).called(1);
     },
   );
+
+  testWidgets(
+    'registering a team from empty panel returns and immediately renders new team',
+    (tester) async {
+      final mutableTeams = <TournamentTeam>[];
+      when(() => teamsRepo.loadTeams()).thenAnswer((_) async => mutableTeams);
+      final useCase = ManageTeamsEligibilityUseCase(teamsRepo, matchesRepo);
+      final controller = TeamsController(
+        teamsRepository: teamsRepo,
+        manageTeamsEligibilityUseCase: useCase,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authControllerProvider.overrideWith(
+              (ref) => _FakeAuthController(
+                AuthFlowState(
+                  status: AuthStatus.authenticated,
+                  session: AuthSession(
+                    sessionId: 'sess-coach',
+                    user: UserAccount(
+                      id: 'coach-1',
+                      fullName: 'Entrenador Uno',
+                      email: 'coach1@vifutbol.com',
+                      activeRole: UserRole.coach,
+                      authorizedRoles: const {UserRole.coach},
+                      isGuestFan: false,
+                      onboardingCompleted: true,
+                    ),
+                    sessionToken: 'tok-coach',
+                    authenticatedAt: DateTime(2026),
+                  ),
+                ),
+              ),
+            ),
+            teamsControllerProvider.overrideWith((ref) => controller),
+            matchesCatalogControllerProvider.overrideWith(
+              (ref) => _FakeMatchesCatalogController(const MatchesCatalogState()),
+            ),
+            teamSquadRosterProvider.overrideWith(
+              (ref, teamId) => TeamSquadRoster.fromCatalog(
+                teamId: teamId,
+                teams: ref.watch(teamsControllerProvider).teams,
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            localizationsDelegates: const [
+              AppLocalizations.delegate,
+              ...GlobalMaterialLocalizations.delegates,
+            ],
+            supportedLocales: AppLocalizations.supportedLocales,
+            locale: const Locale('es'),
+            onGenerateRoute: (settings) {
+              if (settings.name == '/teams/create') {
+                return MaterialPageRoute<bool>(
+                  builder: (ctx) => Scaffold(
+                    body: ElevatedButton(
+                      key: const Key('mock_finish_create_team'),
+                      onPressed: () {
+                        mutableTeams.add(
+                          TournamentTeam(
+                            id: 't-new-1',
+                            coachId: 'coach-1',
+                            name: 'Halcones FC',
+                            shortCode: 'HAL',
+                          ),
+                        );
+                        Navigator.of(ctx).pop(true);
+                      },
+                      child: const Text('Finish'),
+                    ),
+                  ),
+                );
+              }
+              return null;
+            },
+            home: const Scaffold(body: CoachPanelContent()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('coach_no_team_card')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('coach_action_register_team_empty')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('mock_finish_create_team')));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('coach_team_card_t-new-1')), findsOneWidget);
+      expect(find.text('Halcones FC'), findsOneWidget);
+    },
+  );
 }

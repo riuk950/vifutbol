@@ -41,6 +41,7 @@ class MockTeamsController extends StateNotifier<TeamsCatalogState>
     ChampionshipTournament? tournament,
     String coachId = 'coach-seed-1',
     UserRole actorRole = UserRole.coach,
+    bool isCoachProfileComplete = true,
   }) async {
     createTeamCalled = true;
     createdName = name;
@@ -151,7 +152,7 @@ void main() {
       );
       expect(
         find.byKey(const Key('create_team_tournament_dropdown')),
-        findsOneWidget,
+        findsNothing,
       );
       expect(
         find.byKey(const Key('create_team_submit_button')),

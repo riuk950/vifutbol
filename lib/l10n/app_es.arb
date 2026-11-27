@@ -5559,5 +5559,13 @@
   "coachPanelDeleteTeamBlockedMatches": "No puedes eliminar un equipo que ya tiene partidos registrados",
   "@coachPanelDeleteTeamBlockedMatches": {
     "description": "Error al intentar eliminar un equipo con partidos asociados"
+  },
+  "coachIncompleteProfileTeamRegistrationMessage": "Debes completar tus datos personales y de entrenador antes de registrar un equipo.",
+  "@coachIncompleteProfileTeamRegistrationMessage": {
+    "description": "Mensaje cuando un entrenador intenta registrar un equipo sin haber completado su perfil"
+  },
+  "coachCompleteProfileAction": "Completar mis datos",
+  "@coachCompleteProfileAction": {
+    "description": "Botón para dirigir al entrenador al formulario de datos personales"
   }
 }

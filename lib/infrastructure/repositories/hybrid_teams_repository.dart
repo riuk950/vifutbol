@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart'
-    show FileOptions, SupabaseClient;
+    show FileOptions, PostgrestException, SupabaseClient;
 import 'package:vifutbol/domain/entities/player_directory_item.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
 import 'package:vifutbol/domain/entities/sync_outbox_item.dart';
@@ -9,6 +9,7 @@ import 'package:vifutbol/domain/entities/sync_status.dart';
 import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
+import 'package:vifutbol/domain/failures/app_failure.dart';
 import 'package:vifutbol/domain/repositories/teams_repository.dart';
 import 'package:vifutbol/infrastructure/repositories/local_teams_repository.dart';
 import 'package:vifutbol/infrastructure/sync/hybrid_repository_support.dart';
@@ -162,7 +163,7 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
     final existingEnrollment = await client
         .schema(schema)
         .from('tournament_teams')
-        .select('team_id')
+        .select('team_id, tournament_id')
         .eq('id', safeTeamId)
         .maybeSingle();
 
@@ -219,10 +220,14 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
       }
     }
 
+    final resolvedCoachId =
+        HybridRepositorySupport.uuidOrNull(team.coachId) ??
+        existingCoachId ??
+        client.auth.currentUser?.id;
+
     await client.schema(schema).from('teams').upsert({
       'id': masterTeamId,
-      'coach_id':
-          HybridRepositorySupport.uuidOrNull(team.coachId) ?? existingCoachId,
+      'coach_id': resolvedCoachId,
       'name': team.name,
       'normalized_name': team.normalizedName,
       'short_code': safeCode,
@@ -245,14 +250,72 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
         team.tournamentId,
         'tournament',
       );
-      await client.schema(schema).from('tournament_teams').upsert({
-        'id': safeTeamId,
-        'tournament_id': safeTournamentId,
-        'team_id': masterTeamId,
-        'group_name': team.groupName,
-        'eligibility_status': team.eligibilityStatus.name,
-        'updated_at': nowIso,
-      }, onConflict: 'id');
+      final alreadyEnrolledInSameTournament =
+          existingEnrollment != null &&
+          existingEnrollment['tournament_id'] == safeTournamentId;
+      if (!alreadyEnrolledInSameTournament) {
+        try {
+          await client.schema(schema).from('tournament_teams').upsert({
+            'id': safeTeamId,
+            'tournament_id': safeTournamentId,
+            'team_id': masterTeamId,
+            'group_name': team.groupName,
+            'eligibility_status': team.eligibilityStatus.name,
+            'updated_at': nowIso,
+          }, onConflict: 'id');
+        } on PostgrestException catch (error) {
+          if (error.code == '42501') {
+            String reason =
+                'No tienes permisos para inscribir este equipo en el campeonato seleccionado o las inscripciones ya cerraron';
+            try {
+              final trRow = await client
+                  .schema(schema)
+                  .from('tournaments')
+                  .select('status')
+                  .eq('id', safeTournamentId)
+                  .maybeSingle();
+              final teamRow = await client
+                  .schema(schema)
+                  .from('teams')
+                  .select('coach_id')
+                  .eq('id', masterTeamId)
+                  .maybeSingle();
+              final authUid = client.auth.currentUser?.id;
+              final uaRow = authUid != null
+                  ? await client
+                        .schema(schema)
+                        .from('user_accounts')
+                        .select('id, active_role')
+                        .eq('auth_user_id', authUid)
+                        .maybeSingle()
+                  : null;
+              final trStatus = trRow?['status']?.toString();
+              final teamCoachId = teamRow?['coach_id']?.toString();
+              final uaId = uaRow?['id']?.toString();
+              final uaRole = uaRow?['active_role']?.toString();
+              if (trRow == null) {
+                reason =
+                    'El campeonato seleccionado aún no existe en el servidor. Recarga los campeonatos o guarda el equipo sin campeonato.';
+              } else if (trStatus != 'openRegistration') {
+                reason =
+                    'Las inscripciones de este campeonato ya están cerradas en el servidor.';
+              } else if (uaRole != 'coach' && uaRole != 'organizer') {
+                reason =
+                    'Tu cuenta actual no tiene permisos de entrenador u organizador en el servidor.';
+              } else if (teamCoachId == null || teamCoachId != uaId) {
+                reason =
+                    'Este equipo no está asignado a tu cuenta de entrenador en el servidor.';
+              }
+            } catch (_) {}
+            throw TeamEligibilityValidationFailure(
+              TeamEligibilityErrorCode.tournamentRegistrationsClosed,
+              reason,
+              error,
+            );
+          }
+          rethrow;
+        }
+      }
 
       // 3. Upsert players and prune removed roster entries
       final desiredPlayerIds = team.players
@@ -733,10 +796,13 @@ class HybridTeamsRepository implements TeamsRepository {
       team.id,
       'tournament_team',
     );
-    final normalizedTournamentId = HybridRepositorySupport.ensureUuid(
-      team.tournamentId,
-      'tournament',
-    );
+    final trimmedTournamentId = team.tournamentId.trim();
+    final normalizedTournamentId = trimmedTournamentId.isEmpty
+        ? ''
+        : HybridRepositorySupport.ensureUuid(
+            trimmedTournamentId,
+            'tournament',
+          );
     return team.copyWith(
       id: normalizedId,
       tournamentId: normalizedTournamentId,

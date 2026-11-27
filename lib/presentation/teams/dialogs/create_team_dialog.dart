@@ -2,8 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
-import 'package:vifutbol/application/providers/tournaments_providers.dart';
-import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
@@ -31,7 +29,6 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
   late final TextEditingController _shortCodeController;
-  String? _selectedTournamentId;
 
   @override
   void initState() {
@@ -51,14 +48,7 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
     if (!_formKey.currentState!.validate()) return;
 
     final l10n = AppLocalizations.of(context);
-    final tournamentsState = ref.read(tournamentsControllerProvider);
     final authState = ref.read(authControllerProvider);
-
-    final selectedTournament = _selectedTournamentId != null
-        ? tournamentsState.tournaments
-              .where((t) => t.id == _selectedTournamentId)
-              .firstOrNull
-        : null;
 
     final coachId = authState.session?.user.id ?? 'coach-seed-1';
     final actorRole = authState.session?.user.activeRole ?? UserRole.coach;
@@ -70,9 +60,10 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
         .createTeam(
           name: teamName,
           shortCode: shortCode,
-          tournament: selectedTournament,
           coachId: coachId,
           actorRole: actorRole,
+          isCoachProfileComplete:
+              authState.session?.user.isProfileCompleteForActiveRole ?? false,
         );
 
     if (!mounted) return;
@@ -102,10 +93,6 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final tournamentsState = ref.watch(tournamentsControllerProvider);
-    final openTournaments = tournamentsState.tournaments
-        .where((t) => t.status == TournamentStatus.openRegistration)
-        .toList();
 
     return AlertDialog(
       key: const Key('create_team_dialog'),
@@ -161,36 +148,6 @@ class _CreateTeamDialogState extends ConsumerState<CreateTeamDialog> {
                     return 'La sigla debe tener entre 2 y 4 caracteres';
                   }
                   return null;
-                },
-              ),
-              const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
-
-              // Optional tournament dropdown
-              DropdownButtonFormField<String?>(
-                key: const Key('create_team_tournament_dropdown'),
-                isExpanded: true,
-                initialValue: _selectedTournamentId,
-                decoration: InputDecoration(
-                  labelText: l10n.createTeamTournamentLabel,
-                  border: const OutlineInputBorder(),
-                  prefixIcon: const Icon(Icons.emoji_events_outlined),
-                ),
-                items: [
-                  DropdownMenuItem<String?>(
-                    value: null,
-                    child: Text(l10n.createTeamNoTournamentOption),
-                  ),
-                  ...openTournaments.map(
-                    (tourn) => DropdownMenuItem<String?>(
-                      value: tourn.id,
-                      child: Text(tourn.name, overflow: TextOverflow.ellipsis),
-                    ),
-                  ),
-                ],
-                onChanged: (val) {
-                  setState(() {
-                    _selectedTournamentId = val;
-                  });
                 },
               ),
             ],

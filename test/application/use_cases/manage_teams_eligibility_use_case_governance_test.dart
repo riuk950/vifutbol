@@ -81,9 +81,16 @@ void main() {
       UserRole.fan,
     ];
 
-    for (final role in nonCoachRoles) {
+    final nonOrganizerRoles = [
+      UserRole.coach,
+      UserRole.referee,
+      UserRole.player,
+      UserRole.fan,
+    ];
+
+    for (final role in nonOrganizerRoles) {
       test(
-        'registerOrUpdateTeam throws UnauthorizedRoleFailure with exact message for ${role.name}',
+        'registerOrUpdateTeam with tournament throws UnauthorizedRoleFailure for ${role.name}',
         () async {
           expect(
             () => useCase.registerOrUpdateTeam(
@@ -91,16 +98,13 @@ void main() {
               tournament: sampleTournament,
               actorRole: role,
             ),
-            throwsA(
-              isA<UnauthorizedRoleFailure>().having(
-                (f) => f.message,
-                'message',
-                equals(expectedErrorMessage),
-              ),
-            ),
+            throwsA(isA<UnauthorizedRoleFailure>()),
           );
         },
       );
+    }
+
+    for (final role in nonCoachRoles) {
 
       test(
         'registerOrUpdateTeam (autonomous club) throws UnauthorizedRoleFailure for ${role.name}',
@@ -166,15 +170,24 @@ void main() {
     }
 
     test(
-      'UserRole.coach succeeds for team registration and autonomous creation',
+      'UserRole.organizer succeeds for tournament registration and UserRole.coach succeeds for autonomous creation',
       () async {
         final createdInTournament = await useCase.registerOrUpdateTeam(
           team: testTeam,
           tournament: sampleTournament,
-          actorRole: UserRole.coach,
+          actorRole: UserRole.organizer,
         );
         expect(createdInTournament.name, equals('Club Atlético Viña'));
         expect(createdInTournament.tournamentId, equals(sampleTournament.id));
+
+        await expectLater(
+          () => useCase.registerOrUpdateTeam(
+            team: testTeam,
+            tournament: sampleTournament,
+            actorRole: UserRole.coach,
+          ),
+          throwsA(isA<UnauthorizedRoleFailure>()),
+        );
 
         final createdAutonomous = await useCase.registerOrUpdateTeam(
           team: TournamentTeam(

@@ -122,7 +122,7 @@ void main() {
       final success = await controller.registerOrUpdateTeam(
         team: team,
         tournament: tournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
 
       expect(success, isTrue);
@@ -142,7 +142,7 @@ void main() {
       final success = await controller.registerOrUpdateTeam(
         team: invalidTeam,
         tournament: tournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
 
       expect(success, isFalse);
@@ -194,7 +194,7 @@ void main() {
       await controller.registerOrUpdateTeam(
         team: team,
         tournament: tournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
 
       const player = RegisteredPlayer(
@@ -237,7 +237,7 @@ void main() {
       await controller.registerOrUpdateTeam(
         team: team,
         tournament: tournament,
-        actorRole: UserRole.coach,
+        actorRole: UserRole.organizer,
       );
 
       // Enroll 11 players to satisfy regulatory minimum quota (11)

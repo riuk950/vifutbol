@@ -396,7 +396,7 @@ void main() {
               shortCode: 'NEW',
             ),
             tournament: finishedTournament,
-            actorRole: UserRole.coach,
+            actorRole: UserRole.organizer,
           ),
           throwsA(isA<TeamEligibilityValidationFailure>()),
         );

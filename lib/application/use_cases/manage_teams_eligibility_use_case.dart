@@ -51,8 +51,26 @@ class ManageTeamsEligibilityUseCase {
     required UserRole actorRole,
     bool isEdit = false,
     String? actorUserId,
+    bool isCoachProfileComplete = true,
   }) async {
-    _ensureRosterManagementPermission(actorRole);
+    if (actorRole == UserRole.coach && !isEdit && !isCoachProfileComplete) {
+      throw const UnauthorizedRoleFailure(
+        'Debes completar tus datos personales y de entrenador antes de registrar un equipo.',
+      );
+    }
+    if (actorRole == UserRole.coach &&
+        !isEdit &&
+        (tournament != null || team.tournamentId.trim().isNotEmpty)) {
+      throw const UnauthorizedRoleFailure(
+        'Solo el organizador puede inscribir equipos a un campeonato',
+      );
+    }
+    if (tournament != null && !isEdit) {
+      _ensureTournamentManagementPermission(actorRole);
+      _ensureOpenRegistration(tournament);
+    } else {
+      _ensureRosterManagementPermission(actorRole);
+    }
     if (isEdit &&
         actorRole == UserRole.coach &&
         actorUserId != null &&
@@ -61,9 +79,6 @@ class ManageTeamsEligibilityUseCase {
       throw const UnauthorizedRoleFailure(
         'Solo el entrenador propietario puede editar este equipo',
       );
-    }
-    if (tournament != null && !isEdit) {
-      _ensureOpenRegistration(tournament);
     }
 
     final trimmedName = team.name.trim();

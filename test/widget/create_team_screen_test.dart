@@ -21,6 +21,7 @@ import 'package:vifutbol/application/use_cases/manage_tournaments_use_case.dart'
 import 'package:vifutbol/domain/entities/auth_flow_state.dart';
 import 'package:vifutbol/domain/entities/auth_session.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/role_profile_data.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
 import 'package:vifutbol/domain/entities/user_account.dart';
@@ -151,13 +152,30 @@ void main() {
     );
   }
 
-  UserAccount coachUser() => UserAccount(
+  UserAccount coachUser({bool completeProfile = true}) => UserAccount(
         id: 'coach-1',
         fullName: 'Carlos DT',
         email: 'carlos@vifutbol.com',
         activeRole: UserRole.coach,
         authorizedRoles: {UserRole.coach},
         onboardingCompleted: true,
+        phone: completeProfile ? '3001234567' : null,
+        documentId: completeProfile ? '1020304050' : null,
+        roleProfile: completeProfile
+            ? RoleProfileData(
+                firstName: 'Carlos',
+                firstSurname: 'DT',
+                sex: 'Masculino',
+                birthDate: DateTime(1990, 5, 10),
+                bloodType: 'O+',
+                department: 'Atlántico',
+                municipality: 'Barranquilla',
+                clubName: 'Independiente',
+                licenseLevel: 'Licencia A',
+                documentFrontUrl: 'https://example.com/front.jpg',
+                documentBackUrl: 'https://example.com/back.jpg',
+              )
+            : null,
       );
 
   testWidgets(
@@ -590,10 +608,8 @@ void main() {
       expect(find.text('Club Original'), findsAtLeastNWidgets(1));
       expect(find.text('Guardar cambios'), findsOneWidget);
       expect(
-        find.text(
-          'El campeonato no se puede cambiar porque ya está en curso o finalizado',
-        ),
-        findsOneWidget,
+        find.byKey(const Key('create_team_tournament_dropdown')),
+        findsNothing,
       );
 
       await tester.enterText(
@@ -611,6 +627,26 @@ void main() {
       expect(saved.id, existingTeam.id);
       expect(saved.name, 'Club Editado');
       expect(saved.tournamentId, inProgressTournament.id);
+    },
+  );
+
+  testWidgets(
+    'blocks team registration when coach profile is incomplete and offers button to complete data',
+    (tester) async {
+      await tester.pumpWidget(
+        wrapScreen(user: coachUser(completeProfile: false)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('create_team_incomplete_profile_banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('create_team_complete_profile_button')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('create_team_submit_button')), findsNothing);
     },
   );
 }
