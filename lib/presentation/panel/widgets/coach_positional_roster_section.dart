@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
+import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
@@ -65,12 +66,18 @@ class CoachPositionalRosterSection extends ConsumerWidget {
               ),
               itemBuilder: (context, index) {
                 final item = players[index];
-                return Padding(
+                return InkWell(
                   key: Key(
                     'coach_roster_player_${item.shirtNumber}_${item.player.id}',
                   ),
-                  padding: const EdgeInsets.symmetric(vertical: 6.0),
-                  child: Row(
+                  borderRadius: KickPulseRadiiSpacing.cardBorderRadius,
+                  onTap: () => Navigator.of(context).pushNamed(
+                    '/players/dossier',
+                    arguments: PlayerDossier.fromRegisteredPlayer(item.player),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6.0),
+                    child: Row(
                     children: [
                       Container(
                         width: 28,
@@ -114,6 +121,7 @@ class CoachPositionalRosterSection extends ConsumerWidget {
                         ),
                       ),
                     ],
+                  ),
                   ),
                 );
               },

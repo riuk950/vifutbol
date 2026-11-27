@@ -4411,4 +4411,25 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get coachCompleteProfileAction => 'Completar mis datos';
+
+  @override
+  String get playerDossierTitle => 'Ficha del Jugador';
+
+  @override
+  String get playerDossierPhoneLabel => 'Teléfono';
+
+  @override
+  String get playerDossierEmailLabel => 'Correo';
+
+  @override
+  String get playerDossierNotRegistered => 'No registrado';
+
+  @override
+  String get playerDossierDocumentLoadError => 'No se pudo cargar el documento';
+
+  @override
+  String get playerDossierRetryAction => 'Reintentar';
+
+  @override
+  String get playerDossierZoomTooltip => 'Ampliar documento';
 }

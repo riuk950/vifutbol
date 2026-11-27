@@ -1,19 +1,63 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vifutbol/application/providers/foundation_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
+import 'package:vifutbol/domain/entities/app_environment.dart';
 import 'package:vifutbol/domain/entities/championship_match.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/connectivity_status.dart';
+import 'package:vifutbol/domain/entities/local_storage_status.dart';
 import 'package:vifutbol/domain/entities/match_enums.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
+import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
+import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
+import 'package:vifutbol/presentation/navigation/app_router.dart';
+import 'package:vifutbol/presentation/players/player_dossier_detail_screen.dart';
 import 'package:vifutbol/presentation/teams/models/team_match_summary.dart';
 import 'package:vifutbol/presentation/teams/models/team_matches_schedule.dart';
 import 'package:vifutbol/presentation/teams/models/team_squad_roster.dart';
 import 'package:vifutbol/presentation/teams/team_detail_screen.dart';
+
+class _FakeLocalStorageRepository implements LocalStorageRepository {
+  final Map<String, String> _store = {};
+
+  @override
+  bool get isUsingFallbackMemory => false;
+
+  @override
+  Future<void> clearNamespace() async => _store.clear();
+
+  @override
+  Future<LocalStorageStatus> initialize(String storagePrefix) async {
+    return LocalStorageStatus(
+      isPersistent: true,
+      storageNamespace: storagePrefix,
+    );
+  }
+
+  @override
+  Future<String?> readString(String key) async => _store[key];
+
+  @override
+  Future<void> writeString(String key, String value) async {
+    _store[key] = value;
+  }
+}
+
+class _FakeConnectivityRepository implements ConnectivityRepository {
+  @override
+  Stream<NetworkConnectionStatus> get onConnectivityChanged =>
+      Stream.value(NetworkConnectionStatus.connected);
+
+  @override
+  Future<NetworkConnectionStatus> checkConnectivity() async =>
+      NetworkConnectionStatus.connected;
+}
 
 void main() {
   final testTeam = TournamentTeam(
@@ -76,6 +120,15 @@ void main() {
 
     return ProviderScope(
       overrides: [
+        environmentConfigProvider.overrideWithValue(
+          EnvironmentConfig.development(),
+        ),
+        localStorageRepositoryProvider.overrideWithValue(
+          _FakeLocalStorageRepository(),
+        ),
+        connectivityRepositoryProvider.overrideWithValue(
+          _FakeConnectivityRepository(),
+        ),
         teamMatchSummaryProvider(teamId).overrideWithValue(summary),
         teamMatchesScheduleProvider(
           teamId,
@@ -89,6 +142,7 @@ void main() {
         ],
         supportedLocales: AppLocalizations.supportedLocales,
         locale: const Locale('es'),
+        onGenerateRoute: AppRouter.router.generator,
         home: TeamDetailScreen(teamId: teamId),
       ),
     );
@@ -765,8 +819,9 @@ void main() {
     );
 
     testWidgets(
-      'opens player performance profile sheet on card tap and supports squad switcher (US3)',
+      'opens player dossier screen on squad card tap',
       (tester) async {
+        AppRouter.setupRouter();
         final players = [
           const RegisteredPlayer(
             id: 'p-1',
@@ -812,41 +867,12 @@ void main() {
         await tester.tap(find.byKey(const Key('team_detail_tab_squad')));
         await tester.pumpAndSettle();
 
-        // Tap Player Alpha card
+        // Tap Player Alpha card -> navigates to PlayerDossierDetailScreen
         await tester.tap(find.byKey(const Key('team_squad_player_item_p-1')));
         await tester.pumpAndSettle();
 
-        // Bottom sheet opened
-        expect(
-          find.byKey(const Key('player_performance_profile_card')),
-          findsOneWidget,
-        );
+        expect(find.byType(PlayerDossierDetailScreen), findsOneWidget);
         expect(find.text('Player Alpha'), findsWidgets);
-        expect(
-          find.byKey(const Key('player_disciplinary_badge')),
-          findsOneWidget,
-        );
-
-        // Switch to Player Beta via squad switcher chip
-        final switcherBeta = find.byKey(const Key('player_switcher_chip_p-2'));
-        expect(switcherBeta, findsOneWidget);
-        await tester.tap(switcherBeta);
-        await tester.pumpAndSettle();
-
-        expect(find.text('Player Beta'), findsWidgets);
-
-        // Close modal
-        final closeButton = find.byKey(
-          const Key('close_player_profile_button'),
-        );
-        expect(closeButton, findsOneWidget);
-        await tester.tap(closeButton);
-        await tester.pumpAndSettle();
-
-        expect(
-          find.byKey(const Key('player_performance_profile_card')),
-          findsNothing,
-        );
       },
     );
 

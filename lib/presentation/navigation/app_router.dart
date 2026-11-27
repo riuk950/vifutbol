@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:vifutbol/domain/entities/app_shell_section.dart';
 import 'package:vifutbol/domain/entities/championship_match.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
 import 'package:vifutbol/presentation/auth/auth_gate.dart';
 import 'package:vifutbol/presentation/auth/role_onboarding_screen.dart';
@@ -10,6 +11,7 @@ import 'package:vifutbol/presentation/auth/welcome_auth_screen.dart';
 import 'package:vifutbol/presentation/directories/competitions_directory_screen.dart';
 import 'package:vifutbol/presentation/tournaments/competition_detail_screen.dart';
 import 'package:vifutbol/presentation/directories/players_directory_screen.dart';
+import 'package:vifutbol/presentation/players/player_dossier_detail_screen.dart';
 import 'package:vifutbol/presentation/directories/teams_directory_screen.dart';
 import 'package:vifutbol/presentation/matches/digital_match_report_screen.dart';
 import 'package:vifutbol/presentation/panel/panel_screen.dart';
@@ -275,6 +277,16 @@ class AppRouter {
       },
     );
 
+    final playerDossierHandler = Handler(
+      handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
+        final args = context != null ? ModalRoute.of(context)?.settings.arguments : null;
+        if (args is PlayerDossier) {
+          return PlayerDossierDetailScreen(initialDossier: args);
+        }
+        return const PlayersDirectoryScreen();
+      },
+    );
+
     router.define(
       '/',
       handler: rootHandler,
@@ -363,6 +375,13 @@ class AppRouter {
       '/players',
       handler: playersHandler,
       transitionType: TransitionType.native,
+    );
+    router.define(
+      '/players/dossier',
+      handler: playerDossierHandler,
+      transitionType: TransitionType.custom,
+      transitionBuilder: _smoothSlideFadeTransition,
+      transitionDuration: const Duration(milliseconds: 260),
     );
     router.define(
       '/venues',

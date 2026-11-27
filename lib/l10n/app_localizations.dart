@@ -7617,6 +7617,48 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Completar mis datos'**
   String get coachCompleteProfileAction;
+
+  /// Título de la pantalla de solo lectura con la ficha del jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Ficha del Jugador'**
+  String get playerDossierTitle;
+
+  /// Etiqueta de teléfono en el encabezado de la ficha del jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Teléfono'**
+  String get playerDossierPhoneLabel;
+
+  /// Etiqueta de correo electrónico en el encabezado de la ficha del jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Correo'**
+  String get playerDossierEmailLabel;
+
+  /// Texto de respaldo cuando un dato del jugador no está registrado
+  ///
+  /// In es, this message translates to:
+  /// **'No registrado'**
+  String get playerDossierNotRegistered;
+
+  /// Mensaje de error al fallar la descarga o firma del documento del jugador
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el documento'**
+  String get playerDossierDocumentLoadError;
+
+  /// Botón para reintentar la carga de un documento firmado
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get playerDossierRetryAction;
+
+  /// Tooltip accesible para abrir el visor con zoom de la cédula
+  ///
+  /// In es, this message translates to:
+  /// **'Ampliar documento'**
+  String get playerDossierZoomTooltip;
 }
 
 class _AppLocalizationsDelegate

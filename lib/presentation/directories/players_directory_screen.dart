@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/controllers/players_directory_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
+import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
@@ -14,7 +15,6 @@ import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dar
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
-import 'package:vifutbol/presentation/standings/widgets/player_performance_profile_card.dart';
 
 /// Players Directory screen with top persistent search bar, horizontal tournament
 /// filter selector chips, player performance profile sheet on tap, and contextual register action.
@@ -43,9 +43,9 @@ class _PlayersDirectoryScreenState
   }
 
   void _onPlayerTapped(BuildContext context, PlayerDirectoryItem item) {
-    showPlayerPerformanceProfileSheet(
-      context: context,
-      profile: item.toPerformanceProfile(),
+    Navigator.of(context).pushNamed(
+      '/players/dossier',
+      arguments: PlayerDossier.fromDirectoryItem(item),
     );
   }
 

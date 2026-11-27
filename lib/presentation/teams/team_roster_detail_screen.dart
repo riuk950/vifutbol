@@ -5,6 +5,7 @@ import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
@@ -492,6 +493,14 @@ class _TeamRosterDetailScreenState
                     player: player,
                     canManageRoster: canManageRoster,
                     l10n: l10n,
+                    onTap: () => Navigator.of(context).pushNamed(
+                      '/players/dossier',
+                      arguments: PlayerDossier.fromRegisteredPlayer(
+                        player,
+                        teamName: team.name,
+                        teamShortCode: team.shortCode,
+                      ),
+                    ),
                     onEdit: () {
                       _showPlayerFormDialog(
                         context,
@@ -605,6 +614,7 @@ class _PlayerRowCard extends StatelessWidget {
     required this.player,
     required this.canManageRoster,
     required this.l10n,
+    this.onTap,
     required this.onEdit,
     required this.onDelete,
   });
@@ -612,6 +622,7 @@ class _PlayerRowCard extends StatelessWidget {
   final RegisteredPlayer player;
   final bool canManageRoster;
   final AppLocalizations l10n;
+  final VoidCallback? onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -625,6 +636,7 @@ class _PlayerRowCard extends StatelessWidget {
     };
 
     return KickPulseCard(
+      onTap: onTap,
       child: Row(
         children: [
           CircleAvatar(

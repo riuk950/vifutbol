@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
+import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/player_performance_profile.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
@@ -11,7 +12,6 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
-import 'package:vifutbol/presentation/standings/widgets/player_performance_profile_card.dart';
 import 'package:vifutbol/presentation/teams/models/team_squad_roster.dart';
 
 /// Tab view displaying the complete official squad roster of a team (`HU 14.3`),
@@ -49,50 +49,6 @@ class TeamSquadTabView extends ConsumerWidget {
       case PlayerPosition.forward:
         return l10n.teamSquadForwardsSectionTitle;
     }
-  }
-
-  void _openPlayerProfileSheet(
-    BuildContext context,
-    TeamSquadPlayerItem item,
-    List<PlayerPerformanceProfile> allProfiles,
-  ) {
-    var currentProfile = item.performanceProfile;
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (modalContext) {
-        return StatefulBuilder(
-          builder: (context, setModalState) {
-            return DraggableScrollableSheet(
-              initialChildSize: 0.85,
-              minChildSize: 0.5,
-              maxChildSize: 0.95,
-              builder: (_, scrollController) {
-                return SingleChildScrollView(
-                  controller: scrollController,
-                  child: PlayerPerformanceProfileCard(
-                    profile: currentProfile,
-                    allTournamentPlayers: allProfiles,
-                    onPlayerSelected: (selectedId) {
-                      final found = allProfiles.firstWhere(
-                        (p) => p.playerId == selectedId,
-                        orElse: () => currentProfile,
-                      );
-                      setModalState(() {
-                        currentProfile = found;
-                      });
-                    },
-                    onClose: () => Navigator.of(modalContext).pop(),
-                  ),
-                );
-              },
-            );
-          },
-        );
-      },
-    );
   }
 
   Widget _buildTacticalBlock({
@@ -189,8 +145,10 @@ class TeamSquadTabView extends ConsumerWidget {
                     'Dorsal ${p.shirtNumber}, ${p.fullName}, $posLabel, $eligibilityLabel',
                 child: KickPulseCard(
                   key: Key('team_squad_player_item_${p.id}'),
-                  onTap: () =>
-                      _openPlayerProfileSheet(context, item, allProfiles),
+                  onTap: () => Navigator.of(context).pushNamed(
+                    '/players/dossier',
+                    arguments: PlayerDossier.fromRegisteredPlayer(p),
+                  ),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: Row(

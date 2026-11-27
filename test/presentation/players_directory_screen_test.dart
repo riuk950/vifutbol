@@ -23,9 +23,10 @@ import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
 import 'package:vifutbol/domain/repositories/teams_repository.dart';
 import 'package:vifutbol/domain/repositories/tournaments_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
+import 'package:vifutbol/presentation/navigation/app_router.dart';
+import 'package:vifutbol/presentation/players/player_dossier_detail_screen.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_theme.dart';
 import 'package:vifutbol/presentation/directories/players_directory_screen.dart';
-import 'package:vifutbol/presentation/standings/widgets/player_performance_profile_card.dart';
 
 class FakeLocalStorageRepository implements LocalStorageRepository {
   final Map<String, String> _store = {};
@@ -180,6 +181,7 @@ Widget createPlayersTestApp({
         ...GlobalMaterialLocalizations.delegates,
       ],
       supportedLocales: const [Locale('es')],
+      onGenerateRoute: AppRouter.router.generator,
       home: const PlayersDirectoryScreen(),
     ),
   );
@@ -431,9 +433,10 @@ void main() {
       );
     });
 
-    testWidgets('tapping player item opens PlayerPerformanceProfileCard', (
+    testWidgets('tapping player item opens PlayerDossierDetailScreen', (
       tester,
     ) async {
+      AppRouter.setupRouter();
       await tester.pumpWidget(
         createPlayersTestApp(
           tournaments: [tournament1],
@@ -446,7 +449,7 @@ void main() {
       await tester.tap(find.byKey(const Key('player_item_p-1')));
       await tester.pumpAndSettle();
 
-      expect(find.byType(PlayerPerformanceProfileCard), findsOneWidget);
+      expect(find.byType(PlayerDossierDetailScreen), findsOneWidget);
     });
 
     testWidgets(

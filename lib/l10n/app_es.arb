@@ -5567,5 +5567,33 @@
   "coachCompleteProfileAction": "Completar mis datos",
   "@coachCompleteProfileAction": {
     "description": "Botón para dirigir al entrenador al formulario de datos personales"
+  },
+  "playerDossierTitle": "Ficha del Jugador",
+  "@playerDossierTitle": {
+    "description": "Título de la pantalla de solo lectura con la ficha del jugador"
+  },
+  "playerDossierPhoneLabel": "Teléfono",
+  "@playerDossierPhoneLabel": {
+    "description": "Etiqueta de teléfono en el encabezado de la ficha del jugador"
+  },
+  "playerDossierEmailLabel": "Correo",
+  "@playerDossierEmailLabel": {
+    "description": "Etiqueta de correo electrónico en el encabezado de la ficha del jugador"
+  },
+  "playerDossierNotRegistered": "No registrado",
+  "@playerDossierNotRegistered": {
+    "description": "Texto de respaldo cuando un dato del jugador no está registrado"
+  },
+  "playerDossierDocumentLoadError": "No se pudo cargar el documento",
+  "@playerDossierDocumentLoadError": {
+    "description": "Mensaje de error al fallar la descarga o firma del documento del jugador"
+  },
+  "playerDossierRetryAction": "Reintentar",
+  "@playerDossierRetryAction": {
+    "description": "Botón para reintentar la carga de un documento firmado"
+  },
+  "playerDossierZoomTooltip": "Ampliar documento",
+  "@playerDossierZoomTooltip": {
+    "description": "Tooltip accesible para abrir el visor con zoom de la cédula"
   }
 }
