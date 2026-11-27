@@ -168,4 +168,89 @@ void main() {
       expect(hydrated.shirtNumber, 10);
     });
   });
+
+  group('PlayerDossier.sanitizedForRole', () {
+    final fullDossier = PlayerDossier(
+      playerId: 'p-4',
+      fullName: 'Radamel Falcao',
+      shirtNumber: 9,
+      primaryPosition: PlayerPosition.forward,
+      secondaryPositions: const ['DC', 'MP'],
+      isEligible: true,
+      teamName: 'Millonarios',
+      teamShortCode: 'MIL',
+      photoUrl: 'https://example.com/avatar.jpg',
+      documentId: '85432109',
+      phone: '+57 3109998877',
+      email: 'falcao@example.com',
+      sex: 'M',
+      birthDate: DateTime(1986, 2, 10),
+      bloodType: 'A+',
+      department: 'Magdalena',
+      municipality: 'Santa Marta',
+      documentFrontUrl: 'u4/front.jpg',
+      documentBackUrl: 'u4/back.jpg',
+    );
+
+    test(
+      'strips documentId, contact, and ID document URLs for fan, referee, and non-self player while keeping public fields',
+      () {
+        for (final role in [UserRole.fan, UserRole.referee, UserRole.player]) {
+          final sanitized = fullDossier.sanitizedForRole(role);
+
+          expect(sanitized.playerId, fullDossier.playerId);
+          expect(sanitized.fullName, fullDossier.fullName);
+          expect(sanitized.shirtNumber, fullDossier.shirtNumber);
+          expect(sanitized.primaryPosition, fullDossier.primaryPosition);
+          expect(sanitized.secondaryPositions, fullDossier.secondaryPositions);
+          expect(sanitized.teamName, fullDossier.teamName);
+          expect(sanitized.teamShortCode, fullDossier.teamShortCode);
+          expect(sanitized.photoUrl, fullDossier.photoUrl);
+          expect(sanitized.sex, fullDossier.sex);
+          expect(sanitized.birthDate, fullDossier.birthDate);
+          expect(sanitized.bloodType, fullDossier.bloodType);
+          expect(sanitized.department, fullDossier.department);
+          expect(sanitized.municipality, fullDossier.municipality);
+
+          expect(sanitized.documentId, isNull, reason: '$role must hide documentId');
+          expect(sanitized.phone, isNull, reason: '$role must hide phone');
+          expect(sanitized.email, isNull, reason: '$role must hide email');
+          expect(
+            sanitized.documentFrontUrl,
+            isNull,
+            reason: '$role must hide documentFrontUrl',
+          );
+          expect(
+            sanitized.documentBackUrl,
+            isNull,
+            reason: '$role must hide documentBackUrl',
+          );
+        }
+      },
+    );
+
+    test(
+      'preserves sensitive identity and ID document URLs for organizer, coach, and self',
+      () {
+        for (final role in [UserRole.organizer, UserRole.coach]) {
+          final retained = fullDossier.sanitizedForRole(role);
+          expect(retained.documentId, fullDossier.documentId);
+          expect(retained.phone, fullDossier.phone);
+          expect(retained.email, fullDossier.email);
+          expect(retained.documentFrontUrl, fullDossier.documentFrontUrl);
+          expect(retained.documentBackUrl, fullDossier.documentBackUrl);
+        }
+
+        final selfView = fullDossier.sanitizedForRole(
+          UserRole.player,
+          isSelf: true,
+        );
+        expect(selfView.documentId, fullDossier.documentId);
+        expect(selfView.phone, fullDossier.phone);
+        expect(selfView.email, fullDossier.email);
+        expect(selfView.documentFrontUrl, fullDossier.documentFrontUrl);
+        expect(selfView.documentBackUrl, fullDossier.documentBackUrl);
+      },
+    );
+  });
 }

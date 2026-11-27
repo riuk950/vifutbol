@@ -8,7 +8,6 @@ import 'package:vifutbol/application/providers/player_dossier_providers.dart';
 import 'package:vifutbol/domain/entities/detailed_football_position.dart';
 import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
-import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/domain/services/player_dossier_visibility_policy.dart';
 import 'package:vifutbol/domain/services/player_personal_data_utils.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
@@ -31,11 +30,10 @@ class PlayerDossierDetailScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final observerRole =
-        ref.watch(authControllerProvider).session?.user.activeRole ??
-        UserRole.fan;
+    final observerRole = ref.watch(activeUserRoleProvider);
     final dossierAsync = ref.watch(playerDossierProvider(initialDossier));
-    final dossier = dossierAsync.valueOrNull ?? initialDossier;
+    final dossier = (dossierAsync.valueOrNull ?? initialDossier)
+        .sanitizedForRole(observerRole);
 
     final canSeeSensitive =
         PlayerDossierVisibilityPolicy.canViewSensitiveIdentity(observerRole);

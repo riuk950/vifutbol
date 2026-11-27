@@ -1,6 +1,8 @@
 import 'package:vifutbol/domain/entities/player_directory_item.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
+import 'package:vifutbol/domain/entities/user_role.dart';
+import 'package:vifutbol/domain/services/player_dossier_visibility_policy.dart';
 
 /// Read-only consolidated player dossier for Organizer, Coach, and restricted viewer flows.
 class PlayerDossier {
@@ -122,6 +124,36 @@ class PlayerDossier {
       municipality: pickText('municipality', fallback?.municipality),
       documentFrontUrl: pickText('document_front_url', fallback?.documentFrontUrl),
       documentBackUrl: pickText('document_back_url', fallback?.documentBackUrl),
+    );
+  }
+
+  /// Returns a copy of this dossier with sensitive identity and document fields
+  /// stripped when [observerRole] is not authorized to view them.
+  PlayerDossier sanitizedForRole(
+    UserRole observerRole, {
+    bool isSelf = false,
+  }) {
+    if (PlayerDossierVisibilityPolicy.canViewSensitiveIdentity(
+      observerRole,
+      isSelf: isSelf,
+    )) {
+      return this;
+    }
+    return PlayerDossier(
+      playerId: playerId,
+      fullName: fullName,
+      shirtNumber: shirtNumber,
+      primaryPosition: primaryPosition,
+      secondaryPositions: secondaryPositions,
+      isEligible: isEligible,
+      teamName: teamName,
+      teamShortCode: teamShortCode,
+      photoUrl: photoUrl,
+      sex: sex,
+      birthDate: birthDate,
+      bloodType: bloodType,
+      department: department,
+      municipality: municipality,
     );
   }
 }
