@@ -15,6 +15,7 @@ import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/domain/failures/app_failure.dart';
 import 'package:vifutbol/domain/repositories/auth_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
+import 'package:vifutbol/presentation/shell/tabs/complete_profile_dialog.dart';
 import 'package:vifutbol/presentation/shell/tabs/profile_tab_view.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
@@ -68,32 +69,34 @@ void main() {
 
   testWidgets('organizer sees adaptive fields and immediately updates badge on save',
       (tester) async {
-    final incompleteOrganizer = UserAccount(
+    final completeFan = UserAccount(
       id: 'u1',
-      fullName: 'Org Luis',
+      fullName: 'Fan Luis',
       email: 'luis@test.com',
-      activeRole: UserRole.organizer,
-      authorizedRoles: {UserRole.organizer, UserRole.fan},
+      activeRole: UserRole.fan,
+      authorizedRoles: {UserRole.fan},
       onboardingCompleted: true,
-    );
-    final completeOrganizer = incompleteOrganizer.copyWith(
       phone: '3001112233',
-      documentId: '77665544',
-      roleProfile: const RoleProfileData(
-        organizationName: 'Liga Norte',
-        baseCity: 'Medellín',
-      ),
+      roleProfile: const RoleProfileData(city: 'Medellín'),
+    );
+    final incompleteFan = UserAccount(
+      id: 'u1',
+      fullName: 'Fan Luis',
+      email: 'luis@test.com',
+      activeRole: UserRole.fan,
+      authorizedRoles: {UserRole.fan},
+      onboardingCompleted: true,
     );
 
     when(
       () => authRepository.updateRoleProfile(
         userId: 'u1',
-        role: UserRole.organizer,
+        role: UserRole.fan,
         phone: '3001112233',
-        documentId: '77665544',
+        documentId: any(named: 'documentId'),
         roleProfile: any(named: 'roleProfile'),
       ),
-    ).thenAnswer((_) async => completeOrganizer);
+    ).thenAnswer((_) async => completeFan);
 
     final controller = _TestAuthController(
       authRepository: authRepository,
@@ -101,7 +104,7 @@ void main() {
         status: AuthStatus.authenticated,
         session: AuthSession(
           sessionId: 's1',
-          user: incompleteOrganizer,
+          user: incompleteFan,
           sessionToken: 't1',
           authenticatedAt: DateTime(2026, 11, 13),
         ),
@@ -115,24 +118,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('complete_profile_phone_field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('complete_profile_document_field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('complete_profile_organization_field')), findsOneWidget);
-    expect(find.byKey(const ValueKey('complete_profile_base_city_field')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete_profile_city_field')), findsOneWidget);
 
     await tester.enterText(
       find.byKey(const ValueKey('complete_profile_phone_field')),
       '3001112233',
     );
     await tester.enterText(
-      find.byKey(const ValueKey('complete_profile_document_field')),
-      '77665544',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('complete_profile_organization_field')),
-      'Liga Norte',
-    );
-    await tester.enterText(
-      find.byKey(const ValueKey('complete_profile_base_city_field')),
+      find.byKey(const ValueKey('complete_profile_city_field')),
       'Medellín',
     );
 
@@ -182,10 +175,37 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(buildApp(controller));
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith((_) => controller),
+          environmentConfigProvider.overrideWithValue(config),
+        ],
+        child: MaterialApp(
+          locale: const Locale('es'),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            ...GlobalMaterialLocalizations.delegates,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: Builder(
+              builder: (context) => ElevatedButton(
+                key: const ValueKey('open_dialog_btn'),
+                onPressed: () => CompleteProfileDialog.show(
+                  context,
+                  user: incompleteOrganizer,
+                ),
+                child: const Text('Abrir'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('profile_complete_action_button')));
+    await tester.tap(find.byKey(const ValueKey('open_dialog_btn')));
     await tester.pumpAndSettle();
 
     await tester.enterText(

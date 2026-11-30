@@ -18,6 +18,8 @@ import 'package:vifutbol/presentation/panel/panel_screen.dart';
 import 'package:vifutbol/presentation/shell/app_shell_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/coach_personal_data_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/coach_personal_data_summary_screen.dart';
+import 'package:vifutbol/presentation/shell/tabs/organizer_personal_data_screen.dart';
+import 'package:vifutbol/presentation/shell/tabs/organizer_personal_data_summary_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/player_personal_data_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/player_personal_data_summary_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/player_team_requests_screen.dart';
@@ -262,6 +264,18 @@ class AppRouter {
       },
     );
 
+    final organizerPersonalDataHandler = Handler(
+      handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
+        return const OrganizerPersonalDataScreen();
+      },
+    );
+
+    final organizerPersonalDataSummaryHandler = Handler(
+      handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
+        return const OrganizerPersonalDataSummaryScreen();
+      },
+    );
+
     final createTeamHandler = Handler(
       handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
         return const CreateTeamScreen();
@@ -466,6 +480,16 @@ class AppRouter {
     router.define(
       '/profile/coach-personal-data/summary',
       handler: coachPersonalDataSummaryHandler,
+      transitionType: TransitionType.fadeIn,
+    );
+    router.define(
+      '/profile/organizer-personal-data',
+      handler: organizerPersonalDataHandler,
+      transitionType: TransitionType.fadeIn,
+    );
+    router.define(
+      '/profile/organizer-personal-data/summary',
+      handler: organizerPersonalDataSummaryHandler,
       transitionType: TransitionType.fadeIn,
     );
   }

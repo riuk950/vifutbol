@@ -7659,6 +7659,102 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Ampliar documento'**
   String get playerDossierZoomTooltip;
+
+  /// Título de la pantalla de formulario de datos personales del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Datos del Organizador'**
+  String get organizerPersonalDataTitle;
+
+  /// Subtítulo introductorio del formulario de perfil del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Completa tu información de cédula colombiana y datos de tu organización'**
+  String get organizerPersonalDataSubtitle;
+
+  /// Título del acceso a datos del organizador en la pestaña Perfil
+  ///
+  /// In es, this message translates to:
+  /// **'Datos del Organizador'**
+  String get organizerPersonalDataTile;
+
+  /// Subtítulo en Perfil cuando el perfil del organizador está incompleto
+  ///
+  /// In es, this message translates to:
+  /// **'Completa tu cédula, ubicación, organización y ciudad base'**
+  String get organizerPersonalDataSubtitleTile;
+
+  /// Subtítulo en Perfil cuando el perfil del organizador está completo
+  ///
+  /// In es, this message translates to:
+  /// **'Ver identidad, datos de organización y documentos'**
+  String get organizerPersonalDataSummarySubtitle;
+
+  /// Título de la pantalla resumen del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Resumen del Organizador'**
+  String get organizerPersonalDataSummaryTitle;
+
+  /// Mensaje de validación cuando el organizador es menor de 18 años
+  ///
+  /// In es, this message translates to:
+  /// **'Debes ser mayor de edad (mínimo 18 años)'**
+  String get organizerPersonalDataBirthDateMinAge;
+
+  /// Título de la sección institucional del formulario del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Datos de la Organización'**
+  String get organizerPersonalDataOrgSectionTitle;
+
+  /// Etiqueta del campo nombre de la organización
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de la organización'**
+  String get organizerPersonalDataOrgNameLabel;
+
+  /// Texto de ayuda para el nombre de la organización
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Liga Municipal de Fútbol'**
+  String get organizerPersonalDataOrgNameHint;
+
+  /// Mensaje de error cuando falta el nombre de la organización
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el nombre de tu organización'**
+  String get organizerPersonalDataOrgNameRequired;
+
+  /// Etiqueta del campo ciudad base del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Ciudad base'**
+  String get organizerPersonalDataBaseCityLabel;
+
+  /// Texto de ayuda para la ciudad base del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Medellín'**
+  String get organizerPersonalDataBaseCityHint;
+
+  /// Mensaje de error cuando falta la ciudad base del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa la ciudad base de operación'**
+  String get organizerPersonalDataBaseCityRequired;
+
+  /// Título de la tarjeta de organización en el resumen del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Organización'**
+  String get organizerSummaryOrgTitle;
+
+  /// Subtítulo de la tarjeta de organización en el resumen del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Entidad organizadora y ciudad base registradas'**
+  String get organizerSummaryOrgSubtitle;
 }
 
 class _AppLocalizationsDelegate

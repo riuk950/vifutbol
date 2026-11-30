@@ -4432,4 +4432,59 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get playerDossierZoomTooltip => 'Ampliar documento';
+
+  @override
+  String get organizerPersonalDataTitle => 'Datos del Organizador';
+
+  @override
+  String get organizerPersonalDataSubtitle =>
+      'Completa tu información de cédula colombiana y datos de tu organización';
+
+  @override
+  String get organizerPersonalDataTile => 'Datos del Organizador';
+
+  @override
+  String get organizerPersonalDataSubtitleTile =>
+      'Completa tu cédula, ubicación, organización y ciudad base';
+
+  @override
+  String get organizerPersonalDataSummarySubtitle =>
+      'Ver identidad, datos de organización y documentos';
+
+  @override
+  String get organizerPersonalDataSummaryTitle => 'Resumen del Organizador';
+
+  @override
+  String get organizerPersonalDataBirthDateMinAge =>
+      'Debes ser mayor de edad (mínimo 18 años)';
+
+  @override
+  String get organizerPersonalDataOrgSectionTitle => 'Datos de la Organización';
+
+  @override
+  String get organizerPersonalDataOrgNameLabel => 'Nombre de la organización';
+
+  @override
+  String get organizerPersonalDataOrgNameHint => 'Ej. Liga Municipal de Fútbol';
+
+  @override
+  String get organizerPersonalDataOrgNameRequired =>
+      'Ingresa el nombre de tu organización';
+
+  @override
+  String get organizerPersonalDataBaseCityLabel => 'Ciudad base';
+
+  @override
+  String get organizerPersonalDataBaseCityHint => 'Ej. Medellín';
+
+  @override
+  String get organizerPersonalDataBaseCityRequired =>
+      'Ingresa la ciudad base de operación';
+
+  @override
+  String get organizerSummaryOrgTitle => 'Organización';
+
+  @override
+  String get organizerSummaryOrgSubtitle =>
+      'Entidad organizadora y ciudad base registradas';
 }

@@ -173,7 +173,9 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
         client
             .schema(schema)
             .from('organizer_profiles')
-            .select('organization_name, base_city')
+            .select(
+              'organization_name, base_city, first_name, second_name, first_surname, second_surname, sex, birth_date, blood_type, department, municipality, document_front_url, document_back_url',
+            )
             .eq('user_account_id', userAccountId)
             .maybeSingle(),
         client

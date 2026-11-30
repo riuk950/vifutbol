@@ -5595,5 +5595,69 @@
   "playerDossierZoomTooltip": "Ampliar documento",
   "@playerDossierZoomTooltip": {
     "description": "Tooltip accesible para abrir el visor con zoom de la cédula"
+  },
+  "organizerPersonalDataTitle": "Datos del Organizador",
+  "@organizerPersonalDataTitle": {
+    "description": "Título de la pantalla de formulario de datos personales del organizador"
+  },
+  "organizerPersonalDataSubtitle": "Completa tu información de cédula colombiana y datos de tu organización",
+  "@organizerPersonalDataSubtitle": {
+    "description": "Subtítulo introductorio del formulario de perfil del organizador"
+  },
+  "organizerPersonalDataTile": "Datos del Organizador",
+  "@organizerPersonalDataTile": {
+    "description": "Título del acceso a datos del organizador en la pestaña Perfil"
+  },
+  "organizerPersonalDataSubtitleTile": "Completa tu cédula, ubicación, organización y ciudad base",
+  "@organizerPersonalDataSubtitleTile": {
+    "description": "Subtítulo en Perfil cuando el perfil del organizador está incompleto"
+  },
+  "organizerPersonalDataSummarySubtitle": "Ver identidad, datos de organización y documentos",
+  "@organizerPersonalDataSummarySubtitle": {
+    "description": "Subtítulo en Perfil cuando el perfil del organizador está completo"
+  },
+  "organizerPersonalDataSummaryTitle": "Resumen del Organizador",
+  "@organizerPersonalDataSummaryTitle": {
+    "description": "Título de la pantalla resumen del organizador"
+  },
+  "organizerPersonalDataBirthDateMinAge": "Debes ser mayor de edad (mínimo 18 años)",
+  "@organizerPersonalDataBirthDateMinAge": {
+    "description": "Mensaje de validación cuando el organizador es menor de 18 años"
+  },
+  "organizerPersonalDataOrgSectionTitle": "Datos de la Organización",
+  "@organizerPersonalDataOrgSectionTitle": {
+    "description": "Título de la sección institucional del formulario del organizador"
+  },
+  "organizerPersonalDataOrgNameLabel": "Nombre de la organización",
+  "@organizerPersonalDataOrgNameLabel": {
+    "description": "Etiqueta del campo nombre de la organización"
+  },
+  "organizerPersonalDataOrgNameHint": "Ej. Liga Municipal de Fútbol",
+  "@organizerPersonalDataOrgNameHint": {
+    "description": "Texto de ayuda para el nombre de la organización"
+  },
+  "organizerPersonalDataOrgNameRequired": "Ingresa el nombre de tu organización",
+  "@organizerPersonalDataOrgNameRequired": {
+    "description": "Mensaje de error cuando falta el nombre de la organización"
+  },
+  "organizerPersonalDataBaseCityLabel": "Ciudad base",
+  "@organizerPersonalDataBaseCityLabel": {
+    "description": "Etiqueta del campo ciudad base del organizador"
+  },
+  "organizerPersonalDataBaseCityHint": "Ej. Medellín",
+  "@organizerPersonalDataBaseCityHint": {
+    "description": "Texto de ayuda para la ciudad base del organizador"
+  },
+  "organizerPersonalDataBaseCityRequired": "Ingresa la ciudad base de operación",
+  "@organizerPersonalDataBaseCityRequired": {
+    "description": "Mensaje de error cuando falta la ciudad base del organizador"
+  },
+  "organizerSummaryOrgTitle": "Organización",
+  "@organizerSummaryOrgTitle": {
+    "description": "Título de la tarjeta de organización en el resumen del organizador"
+  },
+  "organizerSummaryOrgSubtitle": "Entidad organizadora y ciudad base registradas",
+  "@organizerSummaryOrgSubtitle": {
+    "description": "Subtítulo de la tarjeta de organización en el resumen del organizador"
   }
 }

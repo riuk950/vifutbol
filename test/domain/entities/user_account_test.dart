@@ -160,7 +160,7 @@ void main() {
       expect(complete.isProfileCompleteForActiveRole, isTrue);
     });
 
-    test('organizer requires phone, documentId, organizationName, and baseCity',
+    test('organizer requires full Colombian ID, location, age >= 18, org, baseCity, and dual ID photos',
         () {
       final incomplete = UserAccount(
         id: 'u4',
@@ -169,14 +169,26 @@ void main() {
         activeRole: UserRole.organizer,
         phone: '3012223344',
         documentId: '55443322',
-        roleProfile: const RoleProfileData(organizationName: 'Liga Central'),
+        roleProfile: const RoleProfileData(
+          organizationName: 'Liga Central',
+          baseCity: 'Bogotá',
+        ),
       );
       expect(incomplete.isProfileCompleteForActiveRole, isFalse);
 
       final complete = incomplete.copyWith(
-        roleProfile: const RoleProfileData(
+        roleProfile: RoleProfileData(
+          firstName: 'Maria',
+          firstSurname: 'Lopez',
+          sex: 'F',
+          birthDate: DateTime(1990, 6, 15),
+          bloodType: 'A+',
+          department: 'Cundinamarca',
+          municipality: 'Bogotá',
           organizationName: 'Liga Central',
           baseCity: 'Bogotá',
+          documentFrontUrl: 'u4/document_front.jpg',
+          documentBackUrl: 'u4/document_back.jpg',
         ),
       );
       expect(complete.isProfileCompleteForActiveRole, isTrue);

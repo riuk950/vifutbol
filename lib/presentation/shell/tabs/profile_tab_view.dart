@@ -222,6 +222,9 @@ class ProfileTabView extends ConsumerWidget {
                       } else if (activeRole == UserRole.coach) {
                         Navigator.of(context)
                             .pushNamed('/profile/coach-personal-data');
+                      } else if (activeRole == UserRole.organizer) {
+                        Navigator.of(context)
+                            .pushNamed('/profile/organizer-personal-data');
                       } else {
                         CompleteProfileDialog.show(context, user: user);
                       }
@@ -302,6 +305,74 @@ class ProfileTabView extends ConsumerWidget {
                               (user?.isProfileCompleteForActiveRole ?? false)
                                   ? l10n.coachPersonalDataSummarySubtitle
                                   : l10n.coachPersonalDataSubtitleTile,
+                              style: const TextStyle(
+                                color: KickPulseColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: KickPulseColors.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+          ],
+
+          // Organizer Personal Data Section (Only visible for organizer role)
+          if (!isGuest &&
+              (activeRole == UserRole.organizer ||
+                  (user?.authorizedRoles.contains(UserRole.organizer) ??
+                      false))) ...[
+            KickPulseCard(
+              child: InkWell(
+                key: const Key('profile_organizer_personal_data_tile'),
+                onTap: () {
+                  final isComplete =
+                      user?.isProfileCompleteForActiveRole ?? false;
+                  Navigator.of(context).pushNamed(
+                    isComplete
+                        ? '/profile/organizer-personal-data/summary'
+                        : '/profile/organizer-personal-data',
+                  );
+                },
+                borderRadius: BorderRadius.circular(
+                  KickPulseRadiiSpacing.cardRadius,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KickPulseRadiiSpacing.spaceSm,
+                    vertical: KickPulseRadiiSpacing.spaceXs,
+                  ),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: KickPulseColors.surfaceElevated,
+                        child: Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: KickPulseColors.accentPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.organizerPersonalDataTile,
+                              style: KickPulseTypography.cardTitle,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              (user?.isProfileCompleteForActiveRole ?? false)
+                                  ? l10n.organizerPersonalDataSummarySubtitle
+                                  : l10n.organizerPersonalDataSubtitleTile,
                               style: const TextStyle(
                                 color: KickPulseColors.textSecondary,
                                 fontSize: 12,

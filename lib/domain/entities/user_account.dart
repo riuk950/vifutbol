@@ -88,10 +88,21 @@ class UserAccount {
             _hasText(roleProfile?.documentFrontUrl) &&
             _hasText(roleProfile?.documentBackUrl);
       case UserRole.organizer:
+        final organizerBirthDate = roleProfile?.birthDate;
         return hasPhone &&
             hasDoc &&
+            _hasText(roleProfile?.firstName) &&
+            _hasText(roleProfile?.firstSurname) &&
+            _hasText(roleProfile?.sex) &&
+            organizerBirthDate != null &&
+            PlayerPersonalDataUtils.calculateAge(organizerBirthDate) >= 18 &&
+            _hasText(roleProfile?.bloodType) &&
+            _hasText(roleProfile?.department) &&
+            _hasText(roleProfile?.municipality) &&
             _hasText(roleProfile?.organizationName) &&
-            _hasText(roleProfile?.baseCity);
+            _hasText(roleProfile?.baseCity) &&
+            _hasText(roleProfile?.documentFrontUrl) &&
+            _hasText(roleProfile?.documentBackUrl);
       case UserRole.fan:
         return hasPhone && _hasText(roleProfile?.city);
     }
