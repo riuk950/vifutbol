@@ -5659,5 +5659,29 @@
   "organizerSummaryOrgSubtitle": "Entidad organizadora y ciudad base registradas",
   "@organizerSummaryOrgSubtitle": {
     "description": "Subtítulo de la tarjeta de organización en el resumen del organizador"
+  },
+  "organizerProfileGateDialogTitle": "Perfil de organizador incompleto",
+  "@organizerProfileGateDialogTitle": {
+    "description": "Título del diálogo guiado cuando el organizador intenta crear sin perfil completo"
+  },
+  "organizerProfileGateCompetitionMessage": "Antes de crear una competición, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.",
+  "@organizerProfileGateCompetitionMessage": {
+    "description": "Mensaje guiado cuando un organizador con perfil incompleto intenta crear una competición"
+  },
+  "organizerProfileGateNewsMessage": "Antes de publicar una noticia oficial, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.",
+  "@organizerProfileGateNewsMessage": {
+    "description": "Mensaje guiado cuando un organizador con perfil incompleto intenta publicar una noticia"
+  },
+  "organizerProfileGateCompleteAction": "Completar perfil",
+  "@organizerProfileGateCompleteAction": {
+    "description": "Texto del botón de acción directa hacia el formulario de datos del organizador"
+  },
+  "organizerIncompleteProfileCompetitionError": "Debes completar tus datos personales y fotos de cédula antes de crear una competición.",
+  "@organizerIncompleteProfileCompetitionError": {
+    "description": "Error defensivo cuando se intenta guardar una nueva competición sin perfil completo de organizador"
+  },
+  "organizerIncompleteProfileNewsError": "Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.",
+  "@organizerIncompleteProfileNewsError": {
+    "description": "Error defensivo cuando se intenta publicar una noticia sin perfil completo de organizador"
   }
 }

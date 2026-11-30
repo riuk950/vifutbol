@@ -9,6 +9,7 @@ import 'package:vifutbol/domain/entities/sports_venue.dart';
 import 'package:vifutbol/domain/entities/tournament_draft.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_rules_config.dart';
+import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
@@ -305,6 +306,18 @@ class _TournamentFormScreenState extends ConsumerState<TournamentFormScreen> {
   Future<void> _handleSave() async {
     if (ref.read(tournamentsControllerProvider).isSaving) return;
     final l10n = AppLocalizations.of(context);
+    final activeRole = ref.read(activeUserRoleProvider);
+    final isOrganizerProfileComplete =
+        _isEditMode ||
+        activeRole != UserRole.organizer ||
+        ref.read(isOrganizerProfileCompleteProvider);
+    if (!isOrganizerProfileComplete) {
+      setState(() {
+        _validationErrorMessage = l10n.organizerIncompleteProfileCompetitionError;
+      });
+      return;
+    }
+
     final candidate = _buildCandidateTournament();
     final validationError = _validateCandidate(candidate, l10n);
     if (validationError != null) {
@@ -333,7 +346,6 @@ class _TournamentFormScreenState extends ConsumerState<TournamentFormScreen> {
       auditReason = enteredReason;
     }
 
-    final activeRole = ref.read(activeUserRoleProvider);
     final saved = await ref
         .read(tournamentsControllerProvider.notifier)
         .saveTournament(
@@ -343,6 +355,7 @@ class _TournamentFormScreenState extends ConsumerState<TournamentFormScreen> {
           confirmCriticalRuleOverride: confirmCriticalOverride,
           auditReason: auditReason,
           venueIds: _selectedVenueIds,
+          isOrganizerProfileComplete: isOrganizerProfileComplete,
         );
 
     if (!mounted) return;
@@ -541,6 +554,11 @@ class _TournamentFormScreenState extends ConsumerState<TournamentFormScreen> {
     final l10n = AppLocalizations.of(context);
     final existing = widget.initialTournament;
     final isInProgress = existing?.status == TournamentStatus.inProgress;
+    final activeRole = ref.watch(activeUserRoleProvider);
+    final needsOrganizerProfileCompletion =
+        !_isEditMode &&
+        activeRole == UserRole.organizer &&
+        !ref.watch(isOrganizerProfileCompleteProvider);
 
     return PopScope(
       canPop: !_isDirty,
@@ -566,7 +584,44 @@ class _TournamentFormScreenState extends ConsumerState<TournamentFormScreen> {
           ),
         ),
         body: SafeArea(
-          child: SingleChildScrollView(
+          child: needsOrganizerProfileCompletion
+              ? Center(
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceLg),
+                    child: KickPulseCard(
+                      key: const Key('tournament_form_incomplete_profile_banner'),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.badge_outlined,
+                            size: 40,
+                            color: KickPulseColors.accentWarning,
+                          ),
+                          const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+                          Text(
+                            l10n.organizerProfileGateCompetitionMessage,
+                            textAlign: TextAlign.center,
+                            style: KickPulseTypography.bodyPrimary,
+                          ),
+                          const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
+                          KickPulseButton(
+                            key: const Key(
+                              'tournament_form_complete_profile_button',
+                            ),
+                            label: l10n.organizerProfileGateCompleteAction,
+                            icon: const Icon(Icons.edit_note, size: 18),
+                            isFullWidth: true,
+                            onPressed: () => Navigator.of(
+                              context,
+                            ).pushNamed('/profile/organizer-personal-data'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                )
+              : SingleChildScrollView(
             padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceMd),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

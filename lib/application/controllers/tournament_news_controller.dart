@@ -90,10 +90,15 @@ class TournamentNewsController extends StateNotifier<TournamentNewsState> {
   Future<bool> publishNews({
     required TournamentNewsItem item,
     required UserRole userRole,
+    bool isOrganizerProfileComplete = true,
   }) async {
     state = state.copyWith(isSaving: true, errorMessage: () => null);
     try {
-      await publishUseCase.execute(newsItem: item, userRole: userRole);
+      await publishUseCase.execute(
+        newsItem: item,
+        userRole: userRole,
+        isOrganizerProfileComplete: isOrganizerProfileComplete,
+      );
       state = state.copyWith(isSaving: false);
       return true;
     } catch (e) {

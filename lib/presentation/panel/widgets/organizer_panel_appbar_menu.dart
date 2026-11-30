@@ -11,6 +11,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dar
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/news/widgets/create_news_dialog.dart';
 import 'package:vifutbol/presentation/panel/models/organizer_menu_action.dart';
+import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 import 'package:vifutbol/presentation/tournaments/widgets/tournament_backup_sheet.dart';
 
 /// AppBar contextual action menu displaying global administrative options for organizers.
@@ -25,6 +26,13 @@ class OrganizerPanelAppBarMenu extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l10n,
   ) async {
+    final allowed = await ensureOrganizerProfileComplete(
+      context,
+      isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
+      action: OrganizerRestrictedAction.publishNews,
+    );
+    if (!allowed || !context.mounted) return;
+
     final tournaments = ref.read(tournamentsControllerProvider).tournaments;
     final editableTournaments = tournaments
         .where((t) => t.status != TournamentStatus.finished)
@@ -54,15 +62,31 @@ class OrganizerPanelAppBarMenu extends ConsumerWidget {
 
     if (newItem != null && context.mounted) {
       final userRole = ref.read(activeUserRoleProvider);
+      final isProfileComplete = ref.read(isOrganizerProfileCompleteProvider);
       final success = await ref
           .read(tournamentNewsControllerProvider.notifier)
-          .publishNews(item: newItem, userRole: userRole);
+          .publishNews(
+            item: newItem,
+            userRole: userRole,
+            isOrganizerProfileComplete: isProfileComplete,
+          );
 
-      if (success && context.mounted) {
+      if (!context.mounted) return;
+      if (success) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(l10n.newsPublishedSuccess),
             backgroundColor: KickPulseColors.accentPrimary,
+          ),
+        );
+      } else {
+        final errorMessage =
+            ref.read(tournamentNewsControllerProvider).errorMessage ??
+            l10n.organizerIncompleteProfileNewsError;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMessage),
+            backgroundColor: KickPulseColors.accentWarning,
           ),
         );
       }

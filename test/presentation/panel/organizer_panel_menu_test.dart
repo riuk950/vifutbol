@@ -99,6 +99,7 @@ class FakeTournamentNewsController extends StateNotifier<TournamentNewsState>
   Future<bool> publishNews({
     required TournamentNewsItem item,
     required UserRole userRole,
+    bool isOrganizerProfileComplete = true,
   }) async {
     state = state.copyWith(news: [item, ...state.news]);
     return true;

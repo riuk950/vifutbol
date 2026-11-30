@@ -131,5 +131,43 @@ void main() {
         throwsA(isA<UnauthorizedRoleFailure>()),
       );
     });
+
+    test(
+      'incomplete organizer profile cannot publish news and persists 0 items',
+      () async {
+        await expectLater(
+          publishUseCase.execute(
+            newsItem: testNews,
+            userRole: UserRole.organizer,
+            isOrganizerProfileComplete: false,
+          ),
+          throwsA(
+            isA<UnauthorizedRoleFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('completar tus datos personales'),
+            ),
+          ),
+        );
+
+        final loaded = await repository.loadNewsForTournament('tournament-1');
+        expect(loaded, isEmpty);
+      },
+    );
+
+    test(
+      'complete organizer profile publishes news successfully',
+      () async {
+        final published = await publishUseCase.execute(
+          newsItem: testNews,
+          userRole: UserRole.organizer,
+          isOrganizerProfileComplete: true,
+        );
+
+        expect(published.id, testNews.id);
+        final loaded = await repository.loadNewsForTournament('tournament-1');
+        expect(loaded.length, 1);
+      },
+    );
   });
 }

@@ -19,10 +19,17 @@ class PublishTournamentNewsUseCase {
     required TournamentNewsItem newsItem,
     required UserRole userRole,
     ChampionshipTournament? tournament,
+    bool isOrganizerProfileComplete = true,
   }) async {
     if (userRole != UserRole.organizer) {
       throw const UnauthorizedRoleFailure(
         'Solo los organizadores pueden publicar noticias o comunicados oficiales.',
+      );
+    }
+
+    if (!isOrganizerProfileComplete) {
+      throw const UnauthorizedRoleFailure(
+        'Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.',
       );
     }
 

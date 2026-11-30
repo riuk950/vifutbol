@@ -16,7 +16,8 @@ class ManageTournamentsUseCase {
 
   /// Validates and saves a new or existing [ChampionshipTournament].
   ///
-  /// Throws [UnauthorizedRoleFailure] if [actorRole] lacks [RoleCapability.manageTournaments].
+  /// Throws [UnauthorizedRoleFailure] if [actorRole] lacks [RoleCapability.manageTournaments]
+  /// or if an Organizer attempts to create a new competition with an incomplete profile.
   /// Throws [TournamentValidationFailure] if any domain rule or audit constraint is violated.
   Future<ChampionshipTournament> saveTournament({
     required ChampionshipTournament tournament,
@@ -24,8 +25,17 @@ class ManageTournamentsUseCase {
     ChampionshipTournament? existingTournament,
     bool confirmCriticalRuleOverride = false,
     String? auditReason,
+    bool isOrganizerProfileComplete = true,
   }) async {
     _ensureOrganizerPermission(actorRole);
+
+    if (actorRole == UserRole.organizer &&
+        existingTournament == null &&
+        !isOrganizerProfileComplete) {
+      throw const UnauthorizedRoleFailure(
+        'Debes completar tus datos personales y fotos de cédula antes de crear una competición.',
+      );
+    }
 
     if (existingTournament != null &&
         existingTournament.status == TournamentStatus.finished) {

@@ -15,6 +15,7 @@ import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dar
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
+import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 import 'package:vifutbol/presentation/tournaments/competition_detail_screen.dart';
 import 'package:vifutbol/presentation/tournaments/tournament_form_screen.dart';
 import 'package:vifutbol/presentation/tournaments/widgets/tournament_rules_summary_card.dart';
@@ -77,7 +78,14 @@ class _CompetitionsDirectoryScreenState
     );
   }
 
-  void _openCreateTournament(BuildContext context) {
+  Future<void> _openCreateTournament(BuildContext context) async {
+    final allowed = await ensureOrganizerProfileComplete(
+      context,
+      isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
+      action: OrganizerRestrictedAction.createCompetition,
+    );
+    if (!allowed || !context.mounted) return;
+
     Navigator.of(
       context,
     ).push(MaterialPageRoute(builder: (_) => const TournamentFormScreen()));

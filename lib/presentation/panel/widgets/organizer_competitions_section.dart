@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
@@ -11,6 +12,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_button.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 
 /// Section in Organizer Panel listing the tournaments managed by the active organizer.
 class OrganizerCompetitionsSection extends ConsumerStatefulWidget {
@@ -38,7 +40,14 @@ class _OrganizerCompetitionsSectionState
     extends ConsumerState<OrganizerCompetitionsSection> {
   DateTime? _lastNavigationTap;
 
-  void _handleCreate(BuildContext context) {
+  Future<void> _handleCreate(BuildContext context) async {
+    final allowed = await ensureOrganizerProfileComplete(
+      context,
+      isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
+      action: OrganizerRestrictedAction.createCompetition,
+    );
+    if (!allowed || !context.mounted) return;
+
     if (widget.onCreateTournament != null) {
       widget.onCreateTournament!();
     } else {

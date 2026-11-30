@@ -13,6 +13,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
+import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 import 'package:vifutbol/presentation/standings/widgets/knockout_bracket_card.dart';
 import 'package:vifutbol/presentation/standings/widgets/player_performance_profile_card.dart';
 import 'package:vifutbol/presentation/standings/widgets/season_honor_roll_card.dart';
@@ -32,9 +33,19 @@ class StandingsTabView extends ConsumerWidget {
   const StandingsTabView({super.key});
 
   Future<void> _openTournamentForm(
-    BuildContext context, {
+    BuildContext context,
+    WidgetRef ref, {
     ChampionshipTournament? initialTournament,
   }) async {
+    if (initialTournament == null) {
+      final allowed = await ensureOrganizerProfileComplete(
+        context,
+        isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
+        action: OrganizerRestrictedAction.createCompetition,
+      );
+      if (!allowed || !context.mounted) return;
+    }
+
     await Navigator.of(context).push<bool>(
       MaterialPageRoute<bool>(
         builder: (_) =>
@@ -92,7 +103,7 @@ class StandingsTabView extends ConsumerWidget {
                           backgroundColor: KickPulseColors.accentPrimary,
                           foregroundColor: KickPulseColors.canvasBackground,
                         ),
-                        onPressed: () => _openTournamentForm(context),
+                        onPressed: () => _openTournamentForm(context, ref),
                         icon: const Icon(Icons.add, size: 18),
                         label: Text(l10n.tournamentsCreateAction),
                       ),
@@ -129,7 +140,7 @@ class StandingsTabView extends ConsumerWidget {
                         ),
                         TextButton(
                           key: const Key('resume_draft_button'),
-                          onPressed: () => _openTournamentForm(context),
+                          onPressed: () => _openTournamentForm(context, ref),
                           child: Text(l10n.tournamentsDraftBannerContinue),
                         ),
                         IconButton(
@@ -226,6 +237,7 @@ class StandingsTabView extends ConsumerWidget {
                       isOrganizer: canManageTournaments,
                       onEditPressed: () => _openTournamentForm(
                         context,
+                        ref,
                         initialTournament: selected,
                       ),
                       onTransitionStatusPressed: (targetStatus) {

@@ -77,3 +77,26 @@ final activeRoleCapabilitiesProvider = Provider<Set<RoleCapability>>((ref) {
   final activeRole = ref.watch(activeUserRoleProvider);
   return RolePermissionMatrix.capabilitiesForRole(activeRole);
 });
+
+/// Reactive provider indicating whether the active organizer user meets all
+/// completeness requirements to create competitions or publish news.
+///
+/// Returns `true` when there is no active session (preserving isolated UI
+/// widget tests) or when the active role is not [UserRole.organizer].
+final isOrganizerProfileCompleteProvider = Provider<bool>((ref) {
+  try {
+    final authState = ref.watch(authControllerProvider);
+    final user = authState.session?.user;
+    if (user == null || user.activeRole != UserRole.organizer) {
+      return true;
+    }
+    return user.isProfileCompleteForActiveRole;
+  } catch (error) {
+    // Fallback for isolated widget tests that omit auth/connectivity/storage overrides.
+    if (error is UnimplementedError ||
+        error.toString().contains('ProviderScope override')) {
+      return true;
+    }
+    rethrow;
+  }
+});

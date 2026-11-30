@@ -4487,4 +4487,27 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get organizerSummaryOrgSubtitle =>
       'Entidad organizadora y ciudad base registradas';
+
+  @override
+  String get organizerProfileGateDialogTitle =>
+      'Perfil de organizador incompleto';
+
+  @override
+  String get organizerProfileGateCompetitionMessage =>
+      'Antes de crear una competición, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.';
+
+  @override
+  String get organizerProfileGateNewsMessage =>
+      'Antes de publicar una noticia oficial, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.';
+
+  @override
+  String get organizerProfileGateCompleteAction => 'Completar perfil';
+
+  @override
+  String get organizerIncompleteProfileCompetitionError =>
+      'Debes completar tus datos personales y fotos de cédula antes de crear una competición.';
+
+  @override
+  String get organizerIncompleteProfileNewsError =>
+      'Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.';
 }

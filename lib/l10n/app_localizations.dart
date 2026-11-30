@@ -7755,6 +7755,42 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Entidad organizadora y ciudad base registradas'**
   String get organizerSummaryOrgSubtitle;
+
+  /// Título del diálogo guiado cuando el organizador intenta crear sin perfil completo
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil de organizador incompleto'**
+  String get organizerProfileGateDialogTitle;
+
+  /// Mensaje guiado cuando un organizador con perfil incompleto intenta crear una competición
+  ///
+  /// In es, this message translates to:
+  /// **'Antes de crear una competición, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.'**
+  String get organizerProfileGateCompetitionMessage;
+
+  /// Mensaje guiado cuando un organizador con perfil incompleto intenta publicar una noticia
+  ///
+  /// In es, this message translates to:
+  /// **'Antes de publicar una noticia oficial, debes completar tus datos personales y cargar las fotos frontal y posterior de tu cédula.'**
+  String get organizerProfileGateNewsMessage;
+
+  /// Texto del botón de acción directa hacia el formulario de datos del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Completar perfil'**
+  String get organizerProfileGateCompleteAction;
+
+  /// Error defensivo cuando se intenta guardar una nueva competición sin perfil completo de organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Debes completar tus datos personales y fotos de cédula antes de crear una competición.'**
+  String get organizerIncompleteProfileCompetitionError;
+
+  /// Error defensivo cuando se intenta publicar una noticia sin perfil completo de organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.'**
+  String get organizerIncompleteProfileNewsError;
 }
 
 class _AppLocalizationsDelegate

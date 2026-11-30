@@ -90,6 +90,7 @@ class TournamentsController extends StateNotifier<TournamentsCatalogState> {
     bool confirmCriticalRuleOverride = false,
     String? auditReason,
     List<String>? venueIds,
+    bool isOrganizerProfileComplete = true,
   }) async {
     if (state.isSaving) return false;
 
@@ -106,6 +107,7 @@ class TournamentsController extends StateNotifier<TournamentsCatalogState> {
         existingTournament: existingTournament,
         confirmCriticalRuleOverride: confirmCriticalRuleOverride,
         auditReason: auditReason,
+        isOrganizerProfileComplete: isOrganizerProfileComplete,
       );
 
       final tournaments = await tournamentsRepository.loadTournaments();

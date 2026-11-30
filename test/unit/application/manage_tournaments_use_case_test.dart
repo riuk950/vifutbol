@@ -339,4 +339,64 @@ void main() {
       },
     );
   });
+
+  group('ManageTournamentsUseCase - Organizer Profile Completeness Gate (HU 29.2)', () {
+    test(
+      'rejects new competition creation when organizer profile is incomplete and persists 0 records',
+      () async {
+        final candidate = buildValidTournament();
+
+        await expectLater(
+          useCase.saveTournament(
+            tournament: candidate,
+            actorRole: UserRole.organizer,
+            isOrganizerProfileComplete: false,
+          ),
+          throwsA(
+            isA<UnauthorizedRoleFailure>().having(
+              (e) => e.message,
+              'message',
+              contains('completar tus datos personales'),
+            ),
+          ),
+        );
+
+        expect(await repository.loadTournaments(), isEmpty);
+      },
+    );
+
+    test(
+      'allows new competition creation when organizer profile is complete',
+      () async {
+        final saved = await useCase.saveTournament(
+          tournament: buildValidTournament(),
+          actorRole: UserRole.organizer,
+          isOrganizerProfileComplete: true,
+        );
+
+        expect(saved.id, 't-100');
+        expect((await repository.loadTournaments()).length, 1);
+      },
+    );
+
+    test(
+      'allows editing existing tournament even when isOrganizerProfileComplete is false',
+      () async {
+        final existing = await useCase.saveTournament(
+          tournament: buildValidTournament(),
+          actorRole: UserRole.organizer,
+          isOrganizerProfileComplete: true,
+        );
+
+        final updated = await useCase.saveTournament(
+          tournament: existing.copyWith(name: 'Torneo Editado Oficial'),
+          existingTournament: existing,
+          actorRole: UserRole.organizer,
+          isOrganizerProfileComplete: false,
+        );
+
+        expect(updated.name, 'Torneo Editado Oficial');
+      },
+    );
+  });
 }
