@@ -394,27 +394,19 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Primary CTA blocked
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+
+        // Single primary CTA blocked when profile is incomplete
         await tester.tap(
           find.byKey(const Key('organizer_action_create_competition')),
         );
-        await tester.pumpAndSettle();
-        expect(callbackCalled, isFalse);
-        expect(
-          find.byKey(const Key('organizer_profile_required_dialog')),
-          findsOneWidget,
-        );
-        await tester.tap(
-          find.byKey(const Key('organizer_profile_gate_cancel_button')),
-        );
-        await tester.pumpAndSettle();
-
-        // Empty state CTA blocked
-        final emptyBtn = find.byKey(
-          const Key('organizer_action_empty_create_competition'),
-        );
-        await tester.ensureVisible(emptyBtn);
-        await tester.tap(emptyBtn);
         await tester.pumpAndSettle();
         expect(callbackCalled, isFalse);
         expect(

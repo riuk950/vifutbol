@@ -31,6 +31,7 @@ import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
 import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_theme.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_button.dart';
 import 'package:vifutbol/presentation/panel/panel_screen.dart';
 import 'package:vifutbol/presentation/panel/widgets/organizer_competitions_section.dart';
 import 'package:vifutbol/presentation/panel/widgets/organizer_panel_content.dart';
@@ -605,6 +606,69 @@ void main() {
               const Key('organizer_competition_teams_badge_t-live-1'),
             ),
             matching: find.textContaining('2'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'OrganizerPanelContent renders strictly one create competition button in empty and populated states (HU 29.3)',
+      (tester) async {
+        // Empty state (0 competitions)
+        await tester.pumpWidget(
+          createOrganizerPanelApp(tournaments: [], matches: []),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(OrganizerPanelContent),
+            matching: find.byType(KickPulseButton),
+          ),
+          findsOneWidget,
+        );
+
+        // Populated state (>= 1 competition)
+        await tester.pumpWidget(
+          createOrganizerPanelApp(
+            tournaments: [
+              ChampionshipTournament(
+                id: 't-panel-1',
+                name: 'Copa Panel Única',
+                category: 'Libre',
+                format: TournamentFormat.league,
+                status: TournamentStatus.openRegistration,
+                startDate: DateTime(2026, 2, 1),
+                endDate: DateTime(2026, 5, 1),
+                updatedAt: DateTime(2026, 1, 15),
+              ),
+            ],
+            matches: [],
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(
+            of: find.byType(OrganizerPanelContent),
+            matching: find.byType(KickPulseButton),
           ),
           findsOneWidget,
         );

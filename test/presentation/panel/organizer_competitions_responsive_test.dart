@@ -100,6 +100,44 @@ void main() {
             find.byKey(const Key('organizer_competitions_section')),
             findsOneWidget,
           );
+          expect(
+            find.byKey(const Key('organizer_action_create_competition')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('organizer_action_empty_create_competition')),
+            findsNothing,
+          );
+        },
+      );
+
+      testWidgets(
+        'OrganizerCompetitionsSection empty state with single button renders without overflow on compact screen',
+        (tester) async {
+          await tester.binding.setSurfaceSize(const Size(320, 640));
+          addTearDown(() => tester.binding.setSurfaceSize(null));
+
+          await tester.pumpWidget(
+            buildCompactTestWidget(
+              const OrganizerCompetitionsSection(),
+              tournaments: const [],
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          expect(tester.takeException(), isNull);
+          expect(
+            find.byKey(const Key('organizer_competitions_empty_state')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('organizer_action_create_competition')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const Key('organizer_action_empty_create_competition')),
+            findsNothing,
+          );
         },
       );
 

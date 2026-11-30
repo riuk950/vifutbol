@@ -39,19 +39,33 @@ class OrganizerCompetitionsSection extends ConsumerStatefulWidget {
 class _OrganizerCompetitionsSectionState
     extends ConsumerState<OrganizerCompetitionsSection> {
   DateTime? _lastNavigationTap;
+  DateTime? _lastCreateTap;
+  bool _isHandlingCreate = false;
 
   Future<void> _handleCreate(BuildContext context) async {
-    final allowed = await ensureOrganizerProfileComplete(
-      context,
-      isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
-      action: OrganizerRestrictedAction.createCompetition,
-    );
-    if (!allowed || !context.mounted) return;
+    if (_isHandlingCreate) return;
+    final now = DateTime.now();
+    if (_lastCreateTap != null &&
+        now.difference(_lastCreateTap!) < const Duration(milliseconds: 500)) {
+      return;
+    }
+    _isHandlingCreate = true;
+    try {
+      final allowed = await ensureOrganizerProfileComplete(
+        context,
+        isProfileComplete: ref.read(isOrganizerProfileCompleteProvider),
+        action: OrganizerRestrictedAction.createCompetition,
+      );
+      if (!allowed || !context.mounted) return;
+      _lastCreateTap = DateTime.now();
 
-    if (widget.onCreateTournament != null) {
-      widget.onCreateTournament!();
-    } else {
-      Navigator.of(context).pushNamed('/tournaments/form');
+      if (widget.onCreateTournament != null) {
+        widget.onCreateTournament!();
+      } else {
+        Navigator.of(context).pushNamed('/tournaments/form');
+      }
+    } finally {
+      _isHandlingCreate = false;
     }
   }
 
@@ -190,16 +204,6 @@ class _OrganizerCompetitionsSectionState
                       color: KickPulseColors.textSecondary,
                     ),
                     textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
-                  KickPulseButton(
-                    key: const Key('organizer_action_empty_create_competition'),
-                    label: l10n.organizerCompetitionsEmptyCreateButton,
-                    icon: const Icon(Icons.add_circle_outline, size: 20),
-                    variant: KickPulseButtonVariant.primary,
-                    onPressed: () async {
-                      _handleCreate(context);
-                    },
                   ),
                 ],
               ),

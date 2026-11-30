@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vifutbol/application/controllers/teams_controller.dart';
 import 'package:vifutbol/application/controllers/tournaments_controller.dart';
+import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
@@ -12,7 +13,9 @@ import 'package:vifutbol/domain/entities/tournament_rules_config.dart';
 import 'package:vifutbol/domain/entities/tournaments_catalog_state.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
+import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_button.dart';
 import 'package:vifutbol/presentation/panel/widgets/organizer_competitions_section.dart';
+import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 
 class _FakeTournamentsController extends StateNotifier<TournamentsCatalogState>
     implements TournamentsController {
@@ -130,37 +133,43 @@ void main() {
   }
 
   group('OrganizerCompetitionsSection Widget Tests', () {
-    testWidgets('renders empty state when organizer has no tournaments', (
-      tester,
-    ) async {
-      var createPressed = false;
+    testWidgets(
+      'renders empty state with a single create competition button and no duplicate CTA',
+      (tester) async {
+        var createPressed = false;
 
-      await tester.pumpWidget(
-        buildTestableWidget(
-          tournaments: const [],
-          onCreatePressed: () => createPressed = true,
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          buildTestableWidget(
+            tournaments: const [],
+            onCreatePressed: () => createPressed = true,
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(
-        find.byKey(const Key('organizer_competitions_empty_state')),
-        findsOneWidget,
-      );
-      expect(
-        find.byKey(const Key('organizer_action_empty_create_competition')),
-        findsOneWidget,
-      );
+        expect(
+          find.byKey(const Key('organizer_competitions_empty_state')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(find.byType(KickPulseButton), findsOneWidget);
 
-      await tester.tap(
-        find.byKey(const Key('organizer_action_empty_create_competition')),
-      );
-      await tester.pump();
+        await tester.tap(
+          find.byKey(const Key('organizer_action_create_competition')),
+        );
+        await tester.pump();
 
-      expect(createPressed, isTrue);
-    });
+        expect(createPressed, isTrue);
+      },
+    );
 
-    testWidgets('renders tournament cards and menu when tournaments exist', (
+    testWidgets('renders tournament cards, menu, and single create button when tournaments exist', (
       tester,
     ) async {
       await tester.pumpWidget(
@@ -176,6 +185,11 @@ void main() {
         find.byKey(const Key('organizer_action_create_competition')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const Key('organizer_action_empty_create_competition')),
+        findsNothing,
+      );
+      expect(find.byType(KickPulseButton), findsOneWidget);
       expect(
         find.byKey(const Key('organizer_competition_card_tourn-1')),
         findsOneWidget,
@@ -308,6 +322,159 @@ void main() {
 
         // Debounce guard must allow only 1 navigation
         expect(tapCount, equals(1));
+      },
+    );
+
+    testWidgets(
+      'preserves strictly one create button across 0 -> 1 -> 0 competition transitions',
+      (tester) async {
+        final dynamicTournamentsProvider =
+            StateProvider<List<ChampionshipTournament>>((_) => const []);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              organizerTournamentsProvider.overrideWith(
+                (ref) => ref.watch(dynamicTournamentsProvider),
+              ),
+              tournamentsControllerProvider.overrideWith(
+                (_) => _FakeTournamentsController(),
+              ),
+              teamsControllerProvider.overrideWith(
+                (_) => _FakeTeamsController(),
+              ),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('es'),
+              home: const Scaffold(
+                body: SingleChildScrollView(
+                  child: OrganizerCompetitionsSection(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(find.byType(KickPulseButton), findsOneWidget);
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(OrganizerCompetitionsSection)),
+        );
+
+        // Transition 0 -> 1
+        container.read(dynamicTournamentsProvider.notifier).state = [
+          sampleTournaments.first,
+        ];
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(find.byType(KickPulseButton), findsOneWidget);
+
+        // Transition 1 -> 0
+        container.read(dynamicTournamentsProvider.notifier).state = const [];
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_action_create_competition')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('organizer_action_empty_create_competition')),
+          findsNothing,
+        );
+        expect(find.byType(KickPulseButton), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'rapid double tap on single create button triggers creation once and avoids duplicate gate dialogs',
+      (tester) async {
+        // Case 1: Complete profile rapid double tap fires callback only once
+        var createCount = 0;
+        await tester.pumpWidget(
+          buildTestableWidget(
+            tournaments: const [],
+            onCreatePressed: () => createCount++,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final completeButton = find.byKey(
+          const Key('organizer_action_create_competition'),
+        );
+        await tester.tap(completeButton);
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.tap(completeButton);
+        await tester.pumpAndSettle();
+        expect(createCount, equals(1));
+
+        // Case 2: Incomplete profile overlapping taps open only one gate dialog
+        await tester.pumpWidget(
+          ProviderScope(
+            key: UniqueKey(),
+            overrides: [
+              isOrganizerProfileCompleteProvider.overrideWithValue(false),
+              organizerTournamentsProvider.overrideWithValue(const []),
+              tournamentsControllerProvider.overrideWith(
+                (_) => _FakeTournamentsController(),
+              ),
+              teamsControllerProvider.overrideWith(
+                (_) => _FakeTeamsController(),
+              ),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: const [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('es'),
+              home: const Scaffold(
+                body: SingleChildScrollView(
+                  child: OrganizerCompetitionsSection(),
+                ),
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final widgetButton = tester.widget<KickPulseButton>(
+          find.byKey(const Key('organizer_action_create_competition')),
+        );
+        widgetButton.onPressed?.call();
+        widgetButton.onPressed?.call();
+        await tester.pumpAndSettle();
+
+        expect(find.byType(OrganizerProfileRequiredDialog), findsOneWidget);
+
+        // Dismissing removes the single dialog cleanly without any stacked duplicate
+        await tester.tap(
+          find.byKey(const Key('organizer_profile_gate_cancel_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byType(OrganizerProfileRequiredDialog), findsNothing);
       },
     );
   });
