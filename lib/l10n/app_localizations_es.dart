@@ -4510,4 +4510,37 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get organizerIncompleteProfileNewsError =>
       'Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.';
+
+  @override
+  String get organizerAvatarSectionTitle => 'Foto de perfil del organizador';
+
+  @override
+  String get organizerAvatarSectionSubtitle =>
+      'Opcional. Se mostrará en tu tarjeta de perfil y resumen.';
+
+  @override
+  String get organizerAvatarCameraButton => 'Tomar foto';
+
+  @override
+  String get organizerAvatarGalleryButton => 'Seleccionar de galería';
+
+  @override
+  String get organizerAvatarPermissionDeniedError =>
+      'Permiso de cámara denegado. Habilítalo en la configuración para tomar tu foto.';
+
+  @override
+  String get organizerAvatarGalleryPermissionDeniedError =>
+      'Permiso de galería denegado. Habilítalo en la configuración para elegir una imagen.';
+
+  @override
+  String get organizerAvatarLoadError =>
+      'No se pudo cargar la imagen seleccionada. Intenta con otra fotografía.';
+
+  @override
+  String get organizerAvatarInvalidFormatError =>
+      'Formato no compatible. Selecciona una imagen JPG, PNG o WebP.';
+
+  @override
+  String get organizerAvatarMaxSizeError =>
+      'La imagen supera el tamaño máximo permitido de 5 MB.';
 }

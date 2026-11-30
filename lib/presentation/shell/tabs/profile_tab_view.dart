@@ -132,57 +132,96 @@ class ProfileTabView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    _buildUserAvatar(user, isGuest, activeRole),
-                    const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user?.fullName ?? 'Aficionado Invitado',
-                            style: KickPulseTypography.cardTitle,
-                          ),
-                          const SizedBox(height: KickPulseRadiiSpacing.spaceXs),
-                          Text(
-                            isGuest ? 'Modo Visitante' : (user?.email ?? ''),
-                            style: TextStyle(
-                              color: KickPulseColors.textSecondary,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Semantics(
-                          readOnly: true,
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isCompact = constraints.maxWidth < 340;
+                    final badges = <Widget>[
+                      Semantics(
+                        readOnly: true,
+                        label: _roleName(l10n, activeRole),
+                        child: KickPulseBadge(
+                          key: const ValueKey('profile_active_role_badge'),
                           label: _roleName(l10n, activeRole),
-                          child: KickPulseBadge(
-                            key: const ValueKey('profile_active_role_badge'),
-                            label: _roleName(l10n, activeRole),
-                            variant: _roleBadgeVariant(activeRole),
-                          ),
+                          variant: _roleBadgeVariant(activeRole),
                         ),
-                        if (!isGuest && user != null) ...[
-                          const SizedBox(height: KickPulseRadiiSpacing.spaceXs),
-                          KickPulseBadge(
-                            key: const ValueKey('profile_completeness_badge'),
-                            label: user.isProfileCompleteForActiveRole
-                                ? l10n.profileCompleteBadge
-                                : l10n.profileIncompleteBadge,
-                            variant: user.isProfileCompleteForActiveRole
-                                ? KickPulseBadgeVariant.success
-                                : KickPulseBadgeVariant.warning,
+                      ),
+                      if (!isGuest && user != null)
+                        KickPulseBadge(
+                          key: const ValueKey('profile_completeness_badge'),
+                          label: user.isProfileCompleteForActiveRole
+                              ? l10n.profileCompleteBadge
+                              : l10n.profileIncompleteBadge,
+                          variant: user.isProfileCompleteForActiveRole
+                              ? KickPulseBadgeVariant.success
+                              : KickPulseBadgeVariant.warning,
+                        ),
+                    ];
+
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.center,
+                          children: [
+                            _buildUserAvatar(user, isGuest, activeRole),
+                            const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    user?.fullName ?? 'Aficionado Invitado',
+                                    style: KickPulseTypography.cardTitle,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  const SizedBox(
+                                    height: KickPulseRadiiSpacing.spaceXs,
+                                  ),
+                                  Text(
+                                    isGuest
+                                        ? 'Modo Visitante'
+                                        : (user?.email ?? ''),
+                                    style: const TextStyle(
+                                      color: KickPulseColors.textSecondary,
+                                      fontSize: 13,
+                                    ),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (!isCompact) ...[
+                              const SizedBox(
+                                width: KickPulseRadiiSpacing.spaceSm,
+                              ),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  badges.first,
+                                  if (badges.length > 1) ...[
+                                    const SizedBox(
+                                      height: KickPulseRadiiSpacing.spaceXs,
+                                    ),
+                                    badges[1],
+                                  ],
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (isCompact) ...[
+                          const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+                          Wrap(
+                            spacing: KickPulseRadiiSpacing.spaceXs,
+                            runSpacing: KickPulseRadiiSpacing.spaceXs,
+                            children: badges,
                           ),
                         ],
                       ],
-                    ),
-                  ],
+                    );
+                  },
                 ),
                 if (!isGuest &&
                     user != null &&

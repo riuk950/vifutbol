@@ -174,7 +174,7 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
             .schema(schema)
             .from('organizer_profiles')
             .select(
-              'organization_name, base_city, first_name, second_name, first_surname, second_surname, sex, birth_date, blood_type, department, municipality, document_front_url, document_back_url',
+              'organization_name, base_city, first_name, second_name, first_surname, second_surname, sex, birth_date, blood_type, department, municipality, document_front_url, document_back_url, photo_url',
             )
             .eq('user_account_id', userAccountId)
             .maybeSingle(),
@@ -229,7 +229,7 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
           'secondary_positions': player['secondary_positions'],
           'document_front_url': player['document_front_url'],
           'document_back_url': player['document_back_url'],
-          'photo_url': player['photo_url'],
+          'photo_url': player['photo_url'] ?? organizer?['photo_url'],
         },
         if (referee != null) ...{
           'linked_referee_id': referee['id'],
@@ -276,7 +276,10 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
               player?['document_back_url'] ??
               referee['document_back_url'] ??
               coach?['document_back_url'],
-          'photo_url': player?['photo_url'] ?? referee['photo_url'],
+          'photo_url':
+              player?['photo_url'] ??
+              referee['photo_url'] ??
+              organizer?['photo_url'],
         },
       };
       return merged.isEmpty ? null : merged;

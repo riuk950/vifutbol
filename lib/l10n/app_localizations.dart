@@ -7791,6 +7791,60 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.'**
   String get organizerIncompleteProfileNewsError;
+
+  /// Título de la sección de avatar en los datos personales del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Foto de perfil del organizador'**
+  String get organizerAvatarSectionTitle;
+
+  /// Subtítulo informativo de la sección de avatar del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Opcional. Se mostrará en tu tarjeta de perfil y resumen.'**
+  String get organizerAvatarSectionSubtitle;
+
+  /// Botón para capturar el avatar del organizador desde cámara
+  ///
+  /// In es, this message translates to:
+  /// **'Tomar foto'**
+  String get organizerAvatarCameraButton;
+
+  /// Botón para elegir el avatar del organizador desde galería
+  ///
+  /// In es, this message translates to:
+  /// **'Seleccionar de galería'**
+  String get organizerAvatarGalleryButton;
+
+  /// Mensaje cuando se deniega el permiso de cámara al capturar avatar del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Permiso de cámara denegado. Habilítalo en la configuración para tomar tu foto.'**
+  String get organizerAvatarPermissionDeniedError;
+
+  /// Mensaje cuando se deniega el permiso de galería al seleccionar avatar del organizador
+  ///
+  /// In es, this message translates to:
+  /// **'Permiso de galería denegado. Habilítalo en la configuración para elegir una imagen.'**
+  String get organizerAvatarGalleryPermissionDeniedError;
+
+  /// Mensaje genérico cuando falla la carga de la imagen seleccionada para el avatar
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar la imagen seleccionada. Intenta con otra fotografía.'**
+  String get organizerAvatarLoadError;
+
+  /// Mensaje cuando el formato de imagen seleccionado no es válido
+  ///
+  /// In es, this message translates to:
+  /// **'Formato no compatible. Selecciona una imagen JPG, PNG o WebP.'**
+  String get organizerAvatarInvalidFormatError;
+
+  /// Mensaje cuando la imagen seleccionada supera los 5 MB
+  ///
+  /// In es, this message translates to:
+  /// **'La imagen supera el tamaño máximo permitido de 5 MB.'**
+  String get organizerAvatarMaxSizeError;
 }
 
 class _AppLocalizationsDelegate

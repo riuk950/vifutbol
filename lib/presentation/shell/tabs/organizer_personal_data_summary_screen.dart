@@ -96,7 +96,9 @@ class OrganizerPersonalDataSummaryScreen extends ConsumerWidget {
 
   Widget _buildHeaderCard(BuildContext context, UserAccount user) {
     final l10n = AppLocalizations.of(context);
+    final photo = user.photoUrl;
     final birthDate = user.roleProfile?.birthDate;
+    final organizationName = user.roleProfile?.organizationName?.trim();
 
     final ageText = birthDate != null
         ? l10n.playerSummaryAgeFormat(
@@ -104,18 +106,40 @@ class OrganizerPersonalDataSummaryScreen extends ConsumerWidget {
           )
         : l10n.playerSummaryAgeUnknown;
 
+    ImageProvider? imageProvider;
+    if (photo != null && photo.trim().isNotEmpty) {
+      if (photo.startsWith('http://') || photo.startsWith('https://')) {
+        imageProvider = NetworkImage(photo);
+      } else {
+        final localFile = File(photo);
+        if (localFile.existsSync()) {
+          imageProvider = FileImage(localFile);
+        }
+      }
+    }
+
     return KickPulseCard(
       key: const ValueKey('organizer_summary_header_card'),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          const CircleAvatar(
-            radius: 32,
-            backgroundColor: KickPulseColors.surfaceSubtle,
-            child: Icon(
-              Icons.admin_panel_settings_outlined,
-              color: KickPulseColors.accentPrimary,
-              size: 34,
+          Semantics(
+            label: l10n.organizerAvatarSectionTitle,
+            image: true,
+            child: CircleAvatar(
+              key: const ValueKey('organizer_summary_avatar'),
+              radius: 36,
+              backgroundColor: KickPulseColors.surfaceSubtle,
+              backgroundImage: imageProvider,
+              onBackgroundImageError:
+                  imageProvider != null ? (_, _) {} : null,
+              child: imageProvider == null
+                  ? const Icon(
+                      Icons.admin_panel_settings_outlined,
+                      color: KickPulseColors.accentPrimary,
+                      size: 36,
+                    )
+                  : null,
             ),
           ),
           const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
@@ -127,7 +151,24 @@ class OrganizerPersonalDataSummaryScreen extends ConsumerWidget {
                   user.fullName.isNotEmpty ? user.fullName : l10n.roleOrganizer,
                   key: const ValueKey('organizer_summary_full_name'),
                   style: KickPulseTypography.cardTitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
+                if (organizationName != null &&
+                    organizationName.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    organizationName,
+                    key: const ValueKey('organizer_summary_organization_name'),
+                    style: const TextStyle(
+                      color: KickPulseColors.textSecondary,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
                 const SizedBox(height: KickPulseRadiiSpacing.spaceXs),
                 Text(
                   user.documentId != null && user.documentId!.isNotEmpty
@@ -636,22 +677,28 @@ class OrganizerPersonalDataSummaryScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     return Container(
       color: KickPulseColors.surfaceSubtle,
+      padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceXs),
       child: Center(
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
               Icons.broken_image_outlined,
               color: KickPulseColors.textMuted,
-              size: 28,
+              size: 22,
             ),
-            const SizedBox(height: 4),
-            Text(
-              l10n.coachSummaryDocLoadFallback,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: KickPulseColors.textMuted,
-                fontSize: 11,
+            const SizedBox(height: 2),
+            Flexible(
+              child: Text(
+                l10n.coachSummaryDocLoadFallback,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: KickPulseColors.textMuted,
+                  fontSize: 10,
+                ),
               ),
             ),
           ],

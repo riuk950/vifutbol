@@ -2,8 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vifutbol/application/controllers/auth_controller.dart';
@@ -75,6 +77,7 @@ void main() {
   Widget wrapScreen({
     required _TestAuthController controller,
     double textScale = 1.0,
+    Future<String?> Function(ImageSource source)? avatarPickerOverride,
   }) {
     return ProviderScope(
       overrides: [
@@ -91,7 +94,9 @@ void main() {
             ...GlobalMaterialLocalizations.delegates,
           ],
           supportedLocales: AppLocalizations.supportedLocales,
-          home: const OrganizerPersonalDataScreen(),
+          home: OrganizerPersonalDataScreen(
+            avatarPickerOverride: avatarPickerOverride,
+          ),
         ),
       ),
     );
@@ -458,4 +463,319 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  group('Organizer Avatar Selection, Validation & Upload (HU 29.4)', () {
+    UserAccount buildCompleteOrganizer() => UserAccount(
+      id: 'org-avatar-1',
+      fullName: 'Laura Ríos',
+      email: 'laura.org@vifutbol.com',
+      activeRole: UserRole.organizer,
+      authorizedRoles: {UserRole.organizer},
+      onboardingCompleted: true,
+      phone: '3007778899',
+      documentId: '1099887766',
+      roleProfile: RoleProfileData(
+        firstName: 'Laura',
+        firstSurname: 'Ríos',
+        sex: 'F',
+        birthDate: DateTime(1992, 3, 20),
+        bloodType: 'A+',
+        department: 'Cundinamarca',
+        municipality: 'Chía',
+        organizationName: 'Torneos Sabana',
+        baseCity: 'Chía',
+        documentFrontUrl: 'org-avatar-1/front.png',
+        documentBackUrl: 'org-avatar-1/back.png',
+      ),
+    );
+
+    testWidgets(
+      'picks avatar via camera/gallery, previews FileImage, allows replacing, uploads via uploadPlayerAvatar, and persists photoUrl',
+      (tester) async {
+        final tempDir = Directory.systemTemp.createTempSync('org_avatar_pick_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final camFile = File('${tempDir.path}/cam_avatar.jpg')
+          ..writeAsBytesSync(oneByOnePng);
+        final galleryFile = File('${tempDir.path}/gallery_avatar.png')
+          ..writeAsBytesSync(oneByOnePng);
+
+        final organizer = buildCompleteOrganizer();
+        const uploadedUrl =
+            'https://example.supabase.co/storage/v1/object/public/player-avatars/org-avatar-1/avatar.jpg?t=9999';
+
+        when(
+          () => storageRepository.uploadPlayerIdDocuments(
+            userId: 'org-avatar-1',
+            frontLocalPath: null,
+            backLocalPath: null,
+            existingFrontUrl: 'org-avatar-1/front.png',
+            existingBackUrl: 'org-avatar-1/back.png',
+          ),
+        ).thenAnswer(
+          (_) async => (
+            frontUrl: 'org-avatar-1/front.png',
+            backUrl: 'org-avatar-1/back.png',
+          ),
+        );
+
+        when(
+          () => storageRepository.uploadPlayerAvatar(
+            userId: 'org-avatar-1',
+            localPath: galleryFile.path,
+            existingPhotoUrl: null,
+          ),
+        ).thenAnswer((_) async => uploadedUrl);
+
+        when(
+          () => authRepository.updateRoleProfile(
+            userId: any(named: 'userId'),
+            role: any(named: 'role'),
+            fullName: any(named: 'fullName'),
+            phone: any(named: 'phone'),
+            documentId: any(named: 'documentId'),
+            roleProfile: any(named: 'roleProfile'),
+          ),
+        ).thenAnswer(
+          (inv) async => organizer.copyWith(
+            roleProfile: inv.namedArguments[#roleProfile] as RoleProfileData,
+          ),
+        );
+
+        final controller = buildController(organizer);
+        await tester.pumpWidget(
+          wrapScreen(
+            controller: controller,
+            avatarPickerOverride: (source) async =>
+                source == ImageSource.camera ? camFile.path : galleryFile.path,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Pick via camera first
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_camera_button')),
+        );
+        await tester.pumpAndSettle();
+
+        var avatarWidget = tester.widget<CircleAvatar>(
+          find.byKey(const Key('organizer_form_profile_avatar')),
+        );
+        expect(avatarWidget.backgroundImage, isA<FileImage>());
+        expect((avatarWidget.backgroundImage as FileImage).file.path, camFile.path);
+
+        // Replace via gallery before saving
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_gallery_button')),
+        );
+        await tester.pumpAndSettle();
+
+        avatarWidget = tester.widget<CircleAvatar>(
+          find.byKey(const Key('organizer_form_profile_avatar')),
+        );
+        expect(
+          (avatarWidget.backgroundImage as FileImage).file.path,
+          galleryFile.path,
+        );
+
+        final saveBtn = find.byKey(const Key('organizer_save_profile_button'));
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        verify(
+          () => storageRepository.uploadPlayerAvatar(
+            userId: 'org-avatar-1',
+            localPath: galleryFile.path,
+            existingPhotoUrl: null,
+          ),
+        ).called(1);
+
+        final captured =
+            verify(
+              () => authRepository.updateRoleProfile(
+                userId: any(named: 'userId'),
+                role: UserRole.organizer,
+                fullName: any(named: 'fullName'),
+                phone: any(named: 'phone'),
+                documentId: any(named: 'documentId'),
+                roleProfile: captureAny(named: 'roleProfile'),
+              ),
+            ).captured.single as RoleProfileData;
+
+        expect(captured.photoUrl, uploadedUrl);
+      },
+    );
+
+    testWidgets(
+      'rejects unsupported extension and oversized >5MB avatar without losing form fields',
+      (tester) async {
+        final tempDir = Directory.systemTemp.createTempSync('org_avatar_val_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final pdfFile = File('${tempDir.path}/not_an_image.pdf')
+          ..writeAsBytesSync(oneByOnePng);
+        final hugeFile = File('${tempDir.path}/huge_avatar.jpg')
+          ..writeAsBytesSync(List<int>.filled(5 * 1024 * 1024 + 10, 1));
+
+        var pickCall = 0;
+        final controller = buildController(buildCompleteOrganizer());
+        await tester.pumpWidget(
+          wrapScreen(
+            controller: controller,
+            avatarPickerOverride: (_) async {
+              pickCall++;
+              return pickCall == 1 ? pdfFile.path : hugeFile.path;
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Unsupported format
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_gallery_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_avatar_permission_banner')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('JPG, PNG o WebP'), findsOneWidget);
+        expect(find.text('Torneos Sabana'), findsOneWidget);
+
+        // Oversized (> 5 MB)
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_gallery_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_avatar_permission_banner')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('5 MB'), findsOneWidget);
+        expect(find.text('Laura'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'shows permission banner on camera/gallery denial while preserving entered form fields',
+      (tester) async {
+        final controller = buildController(buildCompleteOrganizer());
+        await tester.pumpWidget(
+          wrapScreen(
+            controller: controller,
+            avatarPickerOverride: (source) async {
+              if (source == ImageSource.camera) {
+                throw PlatformException(code: 'camera_access_denied');
+              }
+              throw PlatformException(code: 'photo_access_denied');
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_camera_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('organizer_avatar_permission_banner')),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Permiso de cámara denegado'), findsOneWidget);
+        expect(find.text('Laura'), findsOneWidget);
+        expect(find.text('Torneos Sabana'), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_gallery_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining('Permiso de galería denegado'),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'falls back to local avatar path when uploadPlayerAvatar throws OfflineAuthOperationFailure',
+      (tester) async {
+        final tempDir = Directory.systemTemp.createTempSync('org_avatar_off_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final camFile = File('${tempDir.path}/offline_avatar.jpg')
+          ..writeAsBytesSync(oneByOnePng);
+        final organizer = buildCompleteOrganizer();
+
+        when(
+          () => storageRepository.uploadPlayerIdDocuments(
+            userId: 'org-avatar-1',
+            frontLocalPath: null,
+            backLocalPath: null,
+            existingFrontUrl: 'org-avatar-1/front.png',
+            existingBackUrl: 'org-avatar-1/back.png',
+          ),
+        ).thenAnswer(
+          (_) async => (
+            frontUrl: 'org-avatar-1/front.png',
+            backUrl: 'org-avatar-1/back.png',
+          ),
+        );
+        when(
+          () => storageRepository.uploadPlayerAvatar(
+            userId: 'org-avatar-1',
+            localPath: camFile.path,
+            existingPhotoUrl: null,
+          ),
+        ).thenThrow(const OfflineAuthOperationFailure());
+        when(
+          () => authRepository.updateRoleProfile(
+            userId: any(named: 'userId'),
+            role: any(named: 'role'),
+            fullName: any(named: 'fullName'),
+            phone: any(named: 'phone'),
+            documentId: any(named: 'documentId'),
+            roleProfile: any(named: 'roleProfile'),
+          ),
+        ).thenAnswer(
+          (inv) async => organizer.copyWith(
+            roleProfile: inv.namedArguments[#roleProfile] as RoleProfileData,
+          ),
+        );
+
+        final controller = buildController(organizer);
+        await tester.pumpWidget(
+          wrapScreen(
+            controller: controller,
+            avatarPickerOverride: (_) async => camFile.path,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const Key('organizer_avatar_camera_button')),
+        );
+        await tester.pumpAndSettle();
+
+        final saveBtn = find.byKey(const Key('organizer_save_profile_button'));
+        await tester.ensureVisible(saveBtn);
+        await tester.tap(saveBtn);
+        await tester.pumpAndSettle();
+
+        final captured =
+            verify(
+              () => authRepository.updateRoleProfile(
+                userId: any(named: 'userId'),
+                role: UserRole.organizer,
+                fullName: any(named: 'fullName'),
+                phone: any(named: 'phone'),
+                documentId: any(named: 'documentId'),
+                roleProfile: captureAny(named: 'roleProfile'),
+              ),
+            ).captured.single as RoleProfileData;
+
+        expect(captured.photoUrl, camFile.path);
+      },
+    );
+  });
 }

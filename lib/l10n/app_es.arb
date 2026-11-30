@@ -5683,5 +5683,41 @@
   "organizerIncompleteProfileNewsError": "Debes completar tus datos personales y fotos de cédula antes de publicar una noticia.",
   "@organizerIncompleteProfileNewsError": {
     "description": "Error defensivo cuando se intenta publicar una noticia sin perfil completo de organizador"
+  },
+  "organizerAvatarSectionTitle": "Foto de perfil del organizador",
+  "@organizerAvatarSectionTitle": {
+    "description": "Título de la sección de avatar en los datos personales del organizador"
+  },
+  "organizerAvatarSectionSubtitle": "Opcional. Se mostrará en tu tarjeta de perfil y resumen.",
+  "@organizerAvatarSectionSubtitle": {
+    "description": "Subtítulo informativo de la sección de avatar del organizador"
+  },
+  "organizerAvatarCameraButton": "Tomar foto",
+  "@organizerAvatarCameraButton": {
+    "description": "Botón para capturar el avatar del organizador desde cámara"
+  },
+  "organizerAvatarGalleryButton": "Seleccionar de galería",
+  "@organizerAvatarGalleryButton": {
+    "description": "Botón para elegir el avatar del organizador desde galería"
+  },
+  "organizerAvatarPermissionDeniedError": "Permiso de cámara denegado. Habilítalo en la configuración para tomar tu foto.",
+  "@organizerAvatarPermissionDeniedError": {
+    "description": "Mensaje cuando se deniega el permiso de cámara al capturar avatar del organizador"
+  },
+  "organizerAvatarGalleryPermissionDeniedError": "Permiso de galería denegado. Habilítalo en la configuración para elegir una imagen.",
+  "@organizerAvatarGalleryPermissionDeniedError": {
+    "description": "Mensaje cuando se deniega el permiso de galería al seleccionar avatar del organizador"
+  },
+  "organizerAvatarLoadError": "No se pudo cargar la imagen seleccionada. Intenta con otra fotografía.",
+  "@organizerAvatarLoadError": {
+    "description": "Mensaje genérico cuando falla la carga de la imagen seleccionada para el avatar"
+  },
+  "organizerAvatarInvalidFormatError": "Formato no compatible. Selecciona una imagen JPG, PNG o WebP.",
+  "@organizerAvatarInvalidFormatError": {
+    "description": "Mensaje cuando el formato de imagen seleccionado no es válido"
+  },
+  "organizerAvatarMaxSizeError": "La imagen supera el tamaño máximo permitido de 5 MB.",
+  "@organizerAvatarMaxSizeError": {
+    "description": "Mensaje cuando la imagen seleccionada supera los 5 MB"
   }
 }

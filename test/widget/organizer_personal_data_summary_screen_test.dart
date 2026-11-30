@@ -193,7 +193,7 @@ void main() {
 
       expect(find.text('Carlos Martínez'), findsOneWidget);
       expect(find.text('CC: 1020304050'), findsOneWidget);
-      expect(find.text('Liga Metropolitana'), findsOneWidget);
+      expect(find.text('Liga Metropolitana'), findsNWidgets(2));
       expect(find.text('Medellín'), findsWidgets);
 
       final frontThumb = find.byKey(

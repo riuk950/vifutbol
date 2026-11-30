@@ -1,4 +1,8 @@
+import 'dart:io';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../application/providers/auth_providers.dart';
@@ -23,7 +27,14 @@ import '../widgets/searchable_location_picker_sheet.dart';
 /// Colombian ID (dual-side scan & photo capture), Colombia location, and
 /// organization details (organization name & base city).
 class OrganizerPersonalDataScreen extends ConsumerStatefulWidget {
-  const OrganizerPersonalDataScreen({super.key});
+  const OrganizerPersonalDataScreen({
+    super.key,
+    this.avatarPickerOverride,
+  });
+
+  /// Optional test seam for simulating camera/gallery avatar selection or
+  /// permission failures in widget tests.
+  final Future<String?> Function(ImageSource source)? avatarPickerOverride;
 
   @override
   ConsumerState<OrganizerPersonalDataScreen> createState() =>
@@ -51,6 +62,8 @@ class OrganizerPersonalDataScreenState
   String? _selectedMunicipality;
 
   late PlayerDocumentCapture _documentCapture;
+  String? _localAvatarPath;
+  String? _remoteAvatarUrl;
 
   bool _isSaving = false;
   bool _isCapturing = false;
@@ -59,8 +72,18 @@ class OrganizerPersonalDataScreenState
   bool _isDirty = false;
   bool _submittedOnce = false;
   String? _errorMessage;
+  String? _avatarPermissionError;
+  bool _avatarErrorCanOpenSettings = false;
   String? _documentImagesError;
   String? _scanFeedback;
+
+  static const Set<String> _allowedAvatarExtensions = <String>{
+    '.jpg',
+    '.jpeg',
+    '.png',
+    '.webp',
+  };
+  static const int _maxAvatarSizeBytes = 5 * 1024 * 1024;
 
   @override
   void initState() {
@@ -94,6 +117,14 @@ class OrganizerPersonalDataScreenState
       frontRemoteUrl: profile?.documentFrontUrl,
       backRemoteUrl: profile?.documentBackUrl,
     );
+
+    _remoteAvatarUrl = user?.photoUrl;
+    if (_remoteAvatarUrl != null &&
+        _remoteAvatarUrl!.trim().isNotEmpty &&
+        !_remoteAvatarUrl!.startsWith('http://') &&
+        !_remoteAvatarUrl!.startsWith('https://')) {
+      _localAvatarPath = _remoteAvatarUrl;
+    }
   }
 
   @override
@@ -326,6 +357,229 @@ class OrganizerPersonalDataScreenState
     await scanner.openCameraSettings();
   }
 
+  String _fileExtension(String path) {
+    final cleanPath = path.split('?').first.trim().toLowerCase();
+    final dotIndex = cleanPath.lastIndexOf('.');
+    if (dotIndex < 0) return '';
+    return cleanPath.substring(dotIndex);
+  }
+
+  Future<void> _handlePickAvatar(ImageSource source) async {
+    if (_isCapturing || _isSaving) return;
+    final l10n = AppLocalizations.of(context);
+    setState(() {
+      _avatarPermissionError = null;
+      _avatarErrorCanOpenSettings = false;
+      _errorMessage = null;
+    });
+
+    try {
+      String? pickedPath;
+      if (widget.avatarPickerOverride != null) {
+        pickedPath = await widget.avatarPickerOverride!(source);
+      } else {
+        final picker = ImagePicker();
+        final file = await picker.pickImage(
+          source: source,
+          maxWidth: 1024,
+          maxHeight: 1024,
+          imageQuality: 85,
+        );
+        pickedPath = file?.path;
+      }
+
+      if (!mounted || pickedPath == null || pickedPath.trim().isEmpty) {
+        return;
+      }
+
+      final trimmedPath = pickedPath.trim();
+      final extension = _fileExtension(trimmedPath);
+      if (!_allowedAvatarExtensions.contains(extension)) {
+        setState(() {
+          _avatarPermissionError = l10n.organizerAvatarInvalidFormatError;
+        });
+        return;
+      }
+
+      final localFile = File(trimmedPath);
+      if (localFile.existsSync() &&
+          localFile.lengthSync() > _maxAvatarSizeBytes) {
+        setState(() {
+          _avatarPermissionError = l10n.organizerAvatarMaxSizeError;
+        });
+        return;
+      }
+
+      setState(() {
+        _localAvatarPath = trimmedPath;
+        _isDirty = true;
+      });
+    } on CameraPermissionDeniedFailure {
+      if (!mounted) return;
+      setState(() {
+        _avatarPermissionError = l10n.organizerAvatarPermissionDeniedError;
+        _avatarErrorCanOpenSettings = true;
+      });
+    } on PlatformException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        if (e.code == 'photo_access_denied') {
+          _avatarPermissionError =
+              l10n.organizerAvatarGalleryPermissionDeniedError;
+          _avatarErrorCanOpenSettings = true;
+        } else if (e.code == 'camera_access_denied') {
+          _avatarPermissionError = l10n.organizerAvatarPermissionDeniedError;
+          _avatarErrorCanOpenSettings = true;
+        } else {
+          _errorMessage = l10n.organizerAvatarLoadError;
+        }
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = l10n.organizerAvatarLoadError;
+      });
+    }
+  }
+
+  Widget _buildAvatarCard(BuildContext context, AppLocalizations l10n) {
+    ImageProvider? avatarProvider;
+    if (_localAvatarPath != null && _localAvatarPath!.trim().isNotEmpty) {
+      final localFile = File(_localAvatarPath!);
+      if (localFile.existsSync()) {
+        avatarProvider = FileImage(localFile);
+      }
+    } else if (_remoteAvatarUrl != null &&
+        (_remoteAvatarUrl!.startsWith('http://') ||
+            _remoteAvatarUrl!.startsWith('https://'))) {
+      avatarProvider = NetworkImage(_remoteAvatarUrl!);
+    }
+
+    return KickPulseCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Semantics(
+                label: l10n.organizerAvatarSectionTitle,
+                image: true,
+                child: CircleAvatar(
+                  key: const ValueKey('organizer_form_profile_avatar'),
+                  radius: 36,
+                  backgroundColor: KickPulseColors.surfaceSubtle,
+                  backgroundImage: avatarProvider,
+                  onBackgroundImageError:
+                      avatarProvider != null ? (_, _) {} : null,
+                  child: avatarProvider == null
+                      ? const Icon(
+                          Icons.admin_panel_settings_outlined,
+                          color: KickPulseColors.accentPrimary,
+                          size: 36,
+                        )
+                      : null,
+                ),
+              ),
+              const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      l10n.organizerAvatarSectionTitle,
+                      style: KickPulseTypography.cardTitle,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      l10n.organizerAvatarSectionSubtitle,
+                      style: const TextStyle(
+                        color: KickPulseColors.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          if (_avatarPermissionError != null) ...[
+            const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+            Container(
+              key: const ValueKey('organizer_avatar_permission_banner'),
+              padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceSm),
+              decoration: BoxDecoration(
+                color: KickPulseColors.accentWarning.withAlpha(25),
+                borderRadius: BorderRadius.circular(
+                  KickPulseRadiiSpacing.cardRadius,
+                ),
+                border: Border.all(
+                  color: KickPulseColors.accentWarning.withAlpha(120),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.warning_amber_rounded,
+                    color: KickPulseColors.accentWarning,
+                    size: 20,
+                  ),
+                  const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
+                  Expanded(
+                    child: Text(
+                      _avatarPermissionError!,
+                      style: const TextStyle(
+                        color: KickPulseColors.textPrimary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                  if (_avatarErrorCanOpenSettings)
+                    TextButton(
+                      onPressed: _handleOpenSettings,
+                      child: Text(
+                        l10n.playerDocumentCameraPermissionOpenSettings,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+          Wrap(
+            spacing: KickPulseRadiiSpacing.spaceSm,
+            runSpacing: KickPulseRadiiSpacing.spaceSm,
+            children: [
+              Semantics(
+                button: true,
+                label: l10n.organizerAvatarCameraButton,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('organizer_avatar_camera_button'),
+                  onPressed: _isSaving
+                      ? null
+                      : () => _handlePickAvatar(ImageSource.camera),
+                  icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                  label: Text(l10n.organizerAvatarCameraButton),
+                ),
+              ),
+              Semantics(
+                button: true,
+                label: l10n.organizerAvatarGalleryButton,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('organizer_avatar_gallery_button'),
+                  onPressed: _isSaving
+                      ? null
+                      : () => _handlePickAvatar(ImageSource.gallery),
+                  icon: const Icon(Icons.photo_library_outlined, size: 18),
+                  label: Text(l10n.organizerAvatarGalleryButton),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _pickBirthDate(BuildContext context) async {
     final now = DateTime.now();
     final initialDate = _selectedBirthDate ?? DateTime(now.year - 25, 1, 1);
@@ -440,6 +694,22 @@ class OrganizerPersonalDataScreenState
         existingBackUrl: _documentCapture.backRemoteUrl,
       );
 
+      String? resolvedPhotoUrl = _remoteAvatarUrl;
+      if (_localAvatarPath != null &&
+          _localAvatarPath!.trim().isNotEmpty &&
+          _localAvatarPath != _remoteAvatarUrl) {
+        try {
+          resolvedPhotoUrl = await storageRepo.uploadPlayerAvatar(
+            userId: userId,
+            localPath: _localAvatarPath!,
+            existingPhotoUrl: _remoteAvatarUrl,
+          );
+        } on OfflineAuthOperationFailure {
+          // Offline-first continuity: preserve local path for immediate display
+          resolvedPhotoUrl = _localAvatarPath;
+        }
+      }
+
       final harmonizedFullName = PlayerPersonalDataUtils.composeFullName(
         firstName: _firstNameController.text,
         secondName: _secondNameController.text,
@@ -472,7 +742,7 @@ class OrganizerPersonalDataScreenState
         documentFrontUrl: uploadResult.frontUrl,
         documentBackUrl: uploadResult.backUrl,
         certificationDocumentUrl: existingProfile.certificationDocumentUrl,
-        photoUrl: existingProfile.photoUrl,
+        photoUrl: resolvedPhotoUrl,
       );
 
       final success = await ref
@@ -601,6 +871,10 @@ class OrganizerPersonalDataScreenState
                     ),
                     const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
                   ],
+
+                  // 0. Organizer Avatar Photo
+                  _buildAvatarCard(context, l10n),
+                  const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
 
                   // 1. Colombian ID Dual Scan & Both Sides Capture
                   IdDocumentCaptureCard(
