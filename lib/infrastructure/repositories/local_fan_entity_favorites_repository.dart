@@ -18,6 +18,84 @@ class LocalFanEntityFavoritesRepository
   static String storageKeyForUser(String userId) =>
       'vifutbol.fan_entity_favorites.v1.$userId';
 
+  static String legacyTeamsMigratedKeyForUser(String userId) =>
+      'vifutbol.fan_entity_favorites.legacy_teams_migrated.v1.$userId';
+
+  static const String legacyFavoriteTeamsStorageKey =
+      'vifutbol.fan_favorites.v1';
+
+  Future<List<FanFavoriteItem>> _readStoredItems(String cleanUserId) async {
+    try {
+      final raw = await storage.readString(storageKeyForUser(cleanUserId));
+      if (raw == null || raw.trim().isEmpty) return const [];
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      final items = decoded
+          .whereType<Map>()
+          .map((e) => FanFavoriteItem.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+      return _sortAndDeduplicate(items);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<List<FanFavoriteItem>> _migrateLegacyFavoriteTeamsIfNeeded(
+    String cleanUserId,
+    List<FanFavoriteItem> currentItems,
+  ) async {
+    final markerKey = legacyTeamsMigratedKeyForUser(cleanUserId);
+    final alreadyMigrated = await storage.readString(markerKey);
+    if (alreadyMigrated == '1') {
+      return currentItems;
+    }
+
+    final migrated = <FanFavoriteItem>[];
+    try {
+      final legacyRaw = await storage.readString(legacyFavoriteTeamsStorageKey);
+      if (legacyRaw != null && legacyRaw.trim().isNotEmpty) {
+        final decoded = jsonDecode(legacyRaw);
+        if (decoded is List) {
+          for (final entry in decoded.whereType<Map>()) {
+            final map = Map<String, dynamic>.from(entry);
+            final entryUserId = (map['userId'] as String? ?? '').trim();
+            final teamId = (map['teamId'] as String? ?? '').trim();
+            final teamName = (map['teamName'] as String? ?? '').trim();
+            if (entryUserId != cleanUserId ||
+                teamId.isEmpty ||
+                teamName.isEmpty) {
+              continue;
+            }
+            final createdRaw = map['createdAt'] as String?;
+            final createdAt = createdRaw != null
+                ? DateTime.tryParse(createdRaw)?.toLocal() ?? DateTime.now()
+                : DateTime.now();
+            migrated.add(
+              FanFavoriteItem(
+                userId: cleanUserId,
+                targetType: FanFavoriteTargetType.team,
+                targetId: teamId,
+                targetName: teamName,
+                createdAt: createdAt,
+                updatedAt: createdAt,
+              ),
+            );
+          }
+        }
+      }
+    } catch (_) {
+      // Preserve current items safely if legacy payload is malformed.
+    }
+
+    var result = currentItems;
+    if (migrated.isNotEmpty) {
+      result = _sortAndDeduplicate([...currentItems, ...migrated]);
+      await _persist(cleanUserId, result);
+    }
+    await storage.writeString(markerKey, '1');
+    return result;
+  }
+
   List<FanFavoriteItem> _sortAndDeduplicate(List<FanFavoriteItem> raw) {
     final map = <String, FanFavoriteItem>{};
     for (final item in raw) {
@@ -40,19 +118,8 @@ class LocalFanEntityFavoritesRepository
   Future<List<FanFavoriteItem>> loadFavorites(String userId) async {
     final cleanUserId = userId.trim();
     if (cleanUserId.isEmpty) return const [];
-    try {
-      final raw = await storage.readString(storageKeyForUser(cleanUserId));
-      if (raw == null || raw.trim().isEmpty) return const [];
-      final decoded = jsonDecode(raw);
-      if (decoded is! List) return const [];
-      final items = decoded
-          .whereType<Map>()
-          .map((e) => FanFavoriteItem.fromJson(Map<String, dynamic>.from(e)))
-          .toList();
-      return _sortAndDeduplicate(items);
-    } catch (_) {
-      return const [];
-    }
+    final current = await _readStoredItems(cleanUserId);
+    return _migrateLegacyFavoriteTeamsIfNeeded(cleanUserId, current);
   }
 
   @override

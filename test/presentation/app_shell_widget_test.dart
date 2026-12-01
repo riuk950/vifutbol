@@ -88,6 +88,7 @@ Widget createSessionTestApp({
 }) {
   final activeConfig = EnvironmentConfig.development();
   return ProviderScope(
+    key: UniqueKey(),
     overrides: [
       environmentConfigProvider.overrideWithValue(activeConfig),
       localStorageRepositoryProvider.overrideWithValue(
@@ -126,6 +127,7 @@ Widget createTestApp({
 }) {
   final activeConfig = config ?? EnvironmentConfig.development();
   return ProviderScope(
+    key: UniqueKey(),
     overrides: [
       environmentConfigProvider.overrideWithValue(activeConfig),
       localStorageRepositoryProvider.overrideWithValue(
@@ -159,18 +161,26 @@ Widget createTestApp({
 void main() {
   group('AppShellScreen & Spanish Localization Widget Tests', () {
     testWidgets(
-      'renders exactly 3 bottom navigation tabs in 100% Spanish across all 5 roles and hides Explorar',
+      'renders 4 tabs in Spanish for unauthenticated UserRole.fan and 3 tabs without Favoritos for operational roles',
       (tester) async {
         for (final role in UserRole.values) {
           await tester.pumpWidget(createTestApp(role: role));
           await tester.pumpAndSettle();
 
+          final expectFavorites = role == UserRole.fan;
           expect(
             find.descendant(
               of: find.byType(NavigationBar),
               matching: find.text('Partidos'),
             ),
             findsOneWidget,
+          );
+          expect(
+            find.descendant(
+              of: find.byType(NavigationBar),
+              matching: find.text('Favoritos'),
+            ),
+            expectFavorites ? findsOneWidget : findsNothing,
           );
           expect(
             find.descendant(
@@ -193,7 +203,10 @@ void main() {
             ),
             findsNothing,
           );
-          expect(find.byType(NavigationDestination), findsNWidgets(3));
+          expect(
+            find.byType(NavigationDestination),
+            findsNWidgets(expectFavorites ? 4 : 3),
+          );
           expect(find.text('Sedes'), findsNothing);
         }
       },
@@ -214,7 +227,7 @@ void main() {
       await tester.pumpAndSettle();
 
       final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
-      expect(navBar.selectedIndex, 1);
+      expect(navBar.selectedIndex, 2);
 
       await tester.tap(
         find.descendant(
@@ -227,7 +240,7 @@ void main() {
       final navBarAfterProfile = tester.widget<NavigationBar>(
         find.byType(NavigationBar),
       );
-      expect(navBarAfterProfile.selectedIndex, 2);
+      expect(navBarAfterProfile.selectedIndex, 3);
 
       await tester.tap(
         find.descendant(
@@ -442,10 +455,39 @@ void main() {
     );
 
     testWidgets(
-      'guest fan and non-fan roles (organizer, coach, referee, player) render 3 tabs without Favoritos',
+      'guest fan renders 4 tabs with visitor Favoritos CTA at 320x640 @ 1.3x and non-fan roles (organizer, coach, referee, player) render 3 tabs without Favoritos',
       (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final guestFan = UserAccount.guestFan(id: 'guest-1');
+        await tester.pumpWidget(
+          createSessionTestApp(
+            user: guestFan,
+            textScaleFactor: 1.3,
+            initialSection: AppShellSection.favorites,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final guestNav = tester.widget<NavigationBar>(
+          find.byType(NavigationBar),
+        );
+        expect(guestNav.destinations.length, 4);
+        expect(guestNav.selectedIndex, 1);
+        final guestLabels = guestNav.destinations
+            .map((d) => (d as NavigationDestination).label)
+            .toList();
+        expect(guestLabels, ['Partidos', 'Favoritos', 'Noticias', 'Perfil']);
+        expect(
+          find.byKey(const Key('favorites_guest_cta_view')),
+          findsOneWidget,
+        );
+
         final nonEligibleUsers = <UserAccount>[
-          UserAccount.guestFan(id: 'guest-1'),
           ...[
             UserRole.organizer,
             UserRole.coach,

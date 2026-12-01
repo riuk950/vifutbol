@@ -103,18 +103,19 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
     }
     final shellState = ref.watch(appShellControllerProvider);
     final authState = ref.watch(authControllerProvider);
+    final activeRole = ref.watch(activeUserRoleProvider);
     final currentUser = authState.session?.user;
-    final isAuthenticatedFan =
-        currentUser != null &&
-        !currentUser.isGuestFan &&
-        currentUser.activeRole == UserRole.fan;
+    final showFavoritesTab =
+        (currentUser == null && activeRole == UserRole.fan) ||
+        (currentUser != null &&
+            (currentUser.isGuestFan || currentUser.activeRole == UserRole.fan));
     final activeUserId = currentUser?.id ?? 'user-active-current';
     final envConfig = ref.watch(environmentConfigProvider);
     final l10n = AppLocalizations.of(context);
     final isCalendarVisible =
         shellState.activeSection == AppShellSection.matchday;
 
-    final visualIndex = isAuthenticatedFan
+    final visualIndex = showFavoritesTab
         ? switch (shellState.activeSection) {
             AppShellSection.matches => 0,
             AppShellSection.favorites => 1,
@@ -184,7 +185,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
           Expanded(
             child: IndexedStack(
               index: visualIndex,
-              children: isAuthenticatedFan
+              children: showFavoritesTab
                   ? const [
                       MatchdayTabView(),
                       FavoritesTabView(),
@@ -203,7 +204,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
       bottomNavigationBar: NavigationBar(
         selectedIndex: visualIndex,
         onDestinationSelected: (index) {
-          final targetSection = isAuthenticatedFan
+          final targetSection = showFavoritesTab
               ? switch (index) {
                   0 => AppShellSection.matches,
                   1 => AppShellSection.favorites,
@@ -230,7 +231,7 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
             ),
             label: l10n.tabMatchday,
           ),
-          if (isAuthenticatedFan)
+          if (showFavoritesTab)
             NavigationDestination(
               icon: const Icon(Icons.favorite_border),
               selectedIcon: const Icon(

@@ -141,21 +141,27 @@ void main() {
   final now = DateTime(2026, 12, 1, 10, 0);
 
   Widget wrapWidget({
-    required UserAccount user,
+    UserAccount? user,
+    UserRole activeRoleOverride = UserRole.fan,
     required _RecordingFavoritesRepository repository,
     required Widget child,
     List<ChampionshipTournament> tournaments = const [],
     List<PlayerDirectoryItem> players = const [],
     double textScaleFactor = 1.0,
+    Map<String, WidgetBuilder>? routes,
   }) {
     return ProviderScope(
+      key: UniqueKey(),
       overrides: [
         environmentConfigProvider.overrideWithValue(
           EnvironmentConfig.development(),
         ),
         localStorageRepositoryProvider.overrideWithValue(_FakeLocalStorage()),
         connectivityRepositoryProvider.overrideWithValue(_FakeConnectivity()),
-        authControllerProvider.overrideWith((_) => _TestAuthController(user)),
+        if (user != null)
+          authControllerProvider.overrideWith((_) => _TestAuthController(user))
+        else
+          activeUserRoleProvider.overrideWith((_) => activeRoleOverride),
         fanEntityFavoritesRepositoryProvider.overrideWithValue(repository),
         competitionsDirectoryControllerProvider.overrideWith(
           (_) => CompetitionsDirectoryController(
@@ -174,6 +180,7 @@ void main() {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
+        routes: routes ?? const {},
         builder: (context, inner) {
           return MediaQuery(
             data: MediaQuery.of(
@@ -224,36 +231,51 @@ void main() {
     expect(find.text('Eliminado de tus favoritos.'), findsOneWidget);
   });
 
-  testWidgets('Guest Fan triggers Spanish login prompt SnackBar with 0 writes', (
+  testWidgets('Guest Fan and unauthenticated sessions trigger Spanish login SnackBar with Iniciar sesión action and 0 writes', (
     tester,
   ) async {
     final repo = _RecordingFavoritesRepository();
-    await tester.pumpWidget(
-      wrapWidget(
-        user: guestFan,
-        repository: repo,
-        child: const Scaffold(
-          body: FanFavoriteToggleButton(
-            targetType: FanFavoriteTargetType.player,
-            targetId: 'p-1',
-            targetName: 'Jugador Demo',
+    for (final sessionUser in <UserAccount?>[guestFan, null]) {
+      await tester.pumpWidget(
+        wrapWidget(
+          user: sessionUser,
+          repository: repo,
+          routes: {
+            '/auth': (_) => const Scaffold(body: Text('AuthWelcome')),
+          },
+          child: const Scaffold(
+            body: FanFavoriteToggleButton(
+              targetType: FanFavoriteTargetType.team,
+              targetId: 'team-1',
+              targetName: 'Club Demo',
+            ),
           ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('fan_favorite_toggle_player_p-1')));
-    await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('fan_favorite_toggle_team_team-1')));
+      await tester.pumpAndSettle();
 
-    expect(
-      find.text(
-        'Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.',
-      ),
-      findsOneWidget,
-    );
-    expect(repo.writeCount, 0);
-    expect(repo.items, isEmpty);
+      expect(
+        find.text(
+          'Inicia sesión como Aficionado para guardar competencias, equipos y jugadores favoritos.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('favorites_guest_login_snack_action')),
+        findsOneWidget,
+      );
+      expect(repo.writeCount, 0);
+      expect(repo.items, isEmpty);
+
+      await tester.tap(
+        find.byKey(const Key('favorites_guest_login_snack_action')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('AuthWelcome'), findsOneWidget);
+    }
   });
 
   testWidgets('non-Fan roles (organizer, coach, referee, player) hide toggle button completely', (

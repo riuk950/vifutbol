@@ -40,20 +40,29 @@ class FanFavoriteToggleButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final UserAccount? user;
+    final UserRole activeRole;
     try {
       user = ref.watch(authControllerProvider).session?.user;
+      activeRole = ref.watch(activeUserRoleProvider);
     } catch (error) {
       if (_isMissingOverride(error)) return const SizedBox.shrink();
       rethrow;
     }
-    if (user == null || user.activeRole != UserRole.fan) {
+
+    final isVisitor =
+        (user != null && user.isGuestFan) ||
+        (user == null && activeRole == UserRole.fan);
+    final isAuthenticatedFan =
+        user != null && !user.isGuestFan && user.activeRole == UserRole.fan;
+
+    if (!isVisitor && !isAuthenticatedFan) {
       return const SizedBox.shrink();
     }
 
     final l10n = AppLocalizations.of(context);
     final key = Key('fan_favorite_toggle_${targetType.code}_$targetId');
 
-    if (user.isGuestFan) {
+    if (isVisitor) {
       return IconButton(
         key: key,
         icon: const Icon(
@@ -70,6 +79,12 @@ class FanFavoriteToggleButton extends ConsumerWidget {
               SnackBar(
                 content: Text(l10n.favoritesGuestLoginPrompt),
                 backgroundColor: KickPulseColors.accentWarning,
+                action: SnackBarAction(
+                  key: const Key('favorites_guest_login_snack_action'),
+                  label: l10n.favoritesGuestLoginAction,
+                  textColor: KickPulseColors.surfaceBase,
+                  onPressed: () => Navigator.of(context).pushNamed('/auth'),
+                ),
               ),
             );
         },

@@ -1,13 +1,17 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/fan_entity_favorites_providers.dart';
+import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
 import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/player_directory_item.dart';
 import 'package:vifutbol/domain/entities/player_dossier.dart';
+import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
+import 'package:vifutbol/domain/entities/user_account.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
@@ -17,6 +21,8 @@ import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_button.da
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/players/player_dossier_detail_screen.dart';
+import 'package:vifutbol/presentation/teams/team_detail_screen.dart';
+import 'package:vifutbol/presentation/teams/widgets/kick_pulse_team_crest.dart';
 import 'package:vifutbol/presentation/tournaments/competition_detail_screen.dart';
 import 'package:vifutbol/presentation/tournaments/widgets/tournament_rules_summary_card.dart';
 
@@ -84,9 +90,119 @@ class FavoritesTabView extends ConsumerWidget {
       );
   }
 
+  String _deriveShortCode(FanFavoriteItem item, TeamDirectoryItem? liveTeam) {
+    final liveCode = liveTeam?.shortCode.trim();
+    if (liveCode != null && liveCode.isNotEmpty) return liveCode;
+    final sub = item.targetSubtitle?.trim();
+    if (sub != null && sub.isNotEmpty && sub.length <= 4) {
+      return sub.toUpperCase();
+    }
+    final words = item.targetName
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (words.length >= 2) {
+      return '${words[0][0]}${words[1][0]}'.toUpperCase();
+    }
+    if (words.isNotEmpty) {
+      final w = words.first;
+      return w.substring(0, w.length >= 3 ? 3 : w.length).toUpperCase();
+    }
+    return 'EQ';
+  }
+
+  void _openTeamDetail(
+    BuildContext context,
+    WidgetRef ref,
+    FanFavoriteItem item,
+  ) {
+    var targetTeamId = item.targetId;
+    try {
+      final enrolledTeams = ref.read(teamsControllerProvider).teams;
+      final normalizedName = item.targetName.trim().toLowerCase();
+      final idx = enrolledTeams.indexWhere(
+        (t) => t.id == item.targetId || t.normalizedName == normalizedName,
+      );
+      if (idx >= 0) {
+        targetTeamId = enrolledTeams[idx].id;
+      }
+      ref.read(teamsControllerProvider.notifier).selectTeam(targetTeamId);
+    } catch (_) {
+      // Safe fallback in isolated widget tests.
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TeamDetailScreen(teamId: targetTeamId),
+        settings: RouteSettings(name: '/teams/$targetTeamId'),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+
+    UserAccount? currentUser;
+    try {
+      currentUser = ref.watch(authControllerProvider).session?.user;
+    } catch (_) {
+      currentUser = null;
+    }
+
+    if (currentUser == null || currentUser.isGuestFan) {
+      return Center(
+        child: SingleChildScrollView(
+          key: const Key('favorites_guest_cta_view'),
+          padding: const EdgeInsets.all(KickPulseRadiiSpacing.spaceLg),
+          child: KickPulseCard(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 64,
+                  height: 64,
+                  decoration: BoxDecoration(
+                    color: KickPulseColors.accentPrimary.withAlpha(28),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.favorite_rounded,
+                    color: KickPulseColors.accentPrimary,
+                    size: 34,
+                  ),
+                ),
+                const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+                Text(
+                  l10n.favoritesGuestTitle,
+                  textAlign: TextAlign.center,
+                  style: KickPulseTypography.sectionHeader,
+                ),
+                const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+                Text(
+                  l10n.favoritesGuestSubtitle,
+                  textAlign: TextAlign.center,
+                  style: KickPulseTypography.bodyPrimary.copyWith(
+                    color: KickPulseColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
+                KickPulseButton(
+                  key: const Key('favorites_guest_auth_cta_button'),
+                  label: l10n.favoritesGuestAuthAction,
+                  icon: const Icon(Icons.login_rounded, size: 18),
+                  isFullWidth: true,
+                  onPressed: () async {
+                    Navigator.of(context).pushNamed('/auth');
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final favState = ref.watch(fanEntityFavoritesControllerProvider);
 
     List<ChampionshipTournament> loadedTournaments = const [];
@@ -94,6 +210,15 @@ class FavoritesTabView extends ConsumerWidget {
       loadedTournaments = ref.watch(tournamentsControllerProvider).tournaments;
     } catch (_) {
       // Safe fallback in isolated widget tests.
+    }
+
+    List<TeamDirectoryItem> loadedTeams = const [];
+    if (favState.teams.isNotEmpty) {
+      try {
+        loadedTeams = ref.watch(teamsDirectoryControllerProvider).allTeams;
+      } catch (_) {
+        // Safe fallback in isolated widget tests.
+      }
     }
 
     List<PlayerDirectoryItem> loadedPlayers = const [];
@@ -145,9 +270,10 @@ class FavoritesTabView extends ConsumerWidget {
     }
 
     final competitions = favState.competitions;
+    final teams = favState.teams;
     final players = favState.players;
 
-    if (competitions.isEmpty && players.isEmpty) {
+    if (competitions.isEmpty && teams.isEmpty && players.isEmpty) {
       return Center(
         child: SingleChildScrollView(
           key: const Key('favorites_empty_state'),
@@ -183,6 +309,15 @@ class FavoritesTabView extends ConsumerWidget {
                   isFullWidth: true,
                   onPressed: () =>
                       Navigator.of(context).pushNamed('/competitions'),
+                ),
+                const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+                KickPulseButton(
+                  key: const Key('favorites_explore_teams_button'),
+                  label: l10n.favoritesExploreTeamsAction,
+                  variant: KickPulseButtonVariant.outline,
+                  icon: const Icon(Icons.shield_outlined, size: 18),
+                  isFullWidth: true,
+                  onPressed: () => Navigator.of(context).pushNamed('/teams'),
                 ),
                 const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
                 KickPulseButton(
@@ -309,6 +444,109 @@ class FavoritesTabView extends ConsumerWidget {
                       ),
                       IconButton(
                         key: Key('favorite_remove_competition_${item.targetId}'),
+                        icon: const Icon(
+                          Icons.favorite,
+                          color: KickPulseColors.accentLive,
+                        ),
+                        tooltip: l10n.favoritesUnfollowAction,
+                        constraints: const BoxConstraints(
+                          minWidth: 40,
+                          minHeight: 40,
+                        ),
+                        onPressed: isBusy
+                            ? null
+                            : () => _handleRemove(context, ref, item),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
+          ],
+          if (teams.isNotEmpty) ...[
+            const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
+            Text(
+              l10n.favoritesTeamsSection,
+              key: const Key('favorites_teams_header'),
+              style: KickPulseTypography.sectionHeader,
+            ),
+            const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+            ...teams.map((item) {
+              final liveTeam = loadedTeams
+                  .where(
+                    (t) =>
+                        t.id == item.targetId ||
+                        t.name.trim().toLowerCase() ==
+                            item.targetName.trim().toLowerCase(),
+                  )
+                  .firstOrNull;
+              final shortCode = _deriveShortCode(item, liveTeam);
+              final subtitle =
+                  liveTeam?.categoryLabel?.trim().isNotEmpty == true
+                  ? '${liveTeam!.shortCode} · ${liveTeam.categoryLabel!.trim()}'
+                  : (item.targetSubtitle?.trim().isNotEmpty == true
+                        ? item.targetSubtitle!.trim()
+                        : shortCode);
+              final isBusy = favState.isTargetInFlight(
+                FanFavoriteTargetType.team,
+                item.targetId,
+              );
+              return Padding(
+                padding: const EdgeInsets.only(
+                  bottom: KickPulseRadiiSpacing.spaceSm,
+                ),
+                child: KickPulseCard(
+                  key: Key('favorite_team_card_${item.targetId}'),
+                  onTap: () => _openTeamDetail(context, ref, item),
+                  child: Row(
+                    children: [
+                      KickPulseTeamCrest(
+                        key: Key('favorite_team_crest_${item.targetId}'),
+                        shortCode: shortCode,
+                        crestShape:
+                            liveTeam?.crestShape ?? TeamCrestShape.circle,
+                        primaryColorHex:
+                            liveTeam?.primaryColorHex ?? 0xFF00E676,
+                        secondaryColorHex:
+                            liveTeam?.secondaryColorHex ?? 0xFF0A0E17,
+                        crestUrl: liveTeam?.crestUrl ?? item.targetAvatarUrl,
+                        size: 40.0,
+                      ),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              liveTeam?.name ?? item.targetName,
+                              style: KickPulseTypography.cardTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            if (subtitle.isNotEmpty) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                subtitle,
+                                style: KickPulseTypography.captionMeta.copyWith(
+                                  color: KickPulseColors.textSecondary,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
+                      Flexible(
+                        flex: 0,
+                        child: KickPulseBadge(
+                          label: l10n.favoritesFollowingBadge,
+                          variant: KickPulseBadgeVariant.info,
+                        ),
+                      ),
+                      IconButton(
+                        key: Key('favorite_remove_team_${item.targetId}'),
                         icon: const Icon(
                           Icons.favorite,
                           color: KickPulseColors.accentLive,

@@ -5740,13 +5740,17 @@
   "@favoritesEmptyTitle": {
     "description": "Título de estado vacío cuando el Aficionado no sigue competencias ni jugadores"
   },
-  "favoritesEmptySubtitle": "Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.",
+  "favoritesEmptySubtitle": "Sigue competencias, equipos y jugadores para acceder rápidamente a su información desde aquí.",
   "@favoritesEmptySubtitle": {
     "description": "Subtítulo de estado vacío en la pestaña Favoritos"
   },
   "favoritesExploreCompetitionsAction": "Explorar competencias",
   "@favoritesExploreCompetitionsAction": {
     "description": "Botón de acceso directo al directorio de competencias desde Favoritos"
+  },
+  "favoritesExploreTeamsAction": "Explorar equipos",
+  "@favoritesExploreTeamsAction": {
+    "description": "Botón de acceso directo al directorio de equipos desde Favoritos"
   },
   "favoritesExplorePlayersAction": "Explorar jugadores",
   "@favoritesExplorePlayersAction": {
@@ -5772,9 +5776,29 @@
   "@favoritesRemovedFeedback": {
     "description": "Confirmación al dejar de seguir una competencia o jugador"
   },
-  "favoritesGuestLoginPrompt": "Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.",
+  "favoritesGuestLoginPrompt": "Inicia sesión como Aficionado para guardar competencias, equipos y jugadores favoritos.",
   "@favoritesGuestLoginPrompt": {
     "description": "Invitación para iniciar sesión cuando un Aficionado visitante intenta seguir un elemento"
+  },
+  "favoritesGuestLoginAction": "Iniciar sesión",
+  "@favoritesGuestLoginAction": {
+    "description": "Acción directa dentro del aviso para ir a la pantalla de inicio de sesión"
+  },
+  "favoritesGuestTitle": "Guarda tus favoritos en un solo lugar",
+  "@favoritesGuestTitle": {
+    "description": "Título de la vista de incentivo al registro en la pestaña Favoritos para visitantes"
+  },
+  "favoritesGuestSubtitle": "Crea una cuenta o inicia sesión para seguir competencias, equipos y jugadores y acceder a ellos al instante desde aquí.",
+  "@favoritesGuestSubtitle": {
+    "description": "Descripción de beneficios para visitantes en la pestaña Favoritos"
+  },
+  "favoritesGuestAuthAction": "Crear cuenta o iniciar sesión",
+  "@favoritesGuestAuthAction": {
+    "description": "Botón CTA principal para crear cuenta o iniciar sesión desde Favoritos en modo visitante"
+  },
+  "favoritesTeamsSection": "Equipos seguidos",
+  "@favoritesTeamsSection": {
+    "description": "Encabezado de equipos seguidos en la pestaña Favoritos"
   },
   "favoritesFanOnlyError": "Los favoritos están disponibles exclusivamente para el rol Aficionado.",
   "@favoritesFanOnlyError": {
@@ -5824,7 +5848,7 @@
   "@fanProfileSuggestionsTitle": {
     "description": "Título de la sección de competencias y jugadores sugeridos"
   },
-  "fanProfileSuggestionsSubtitle": "Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.",
+  "fanProfileSuggestionsSubtitle": "Selecciona las competencias, equipos o jugadores que quieras ver de inmediato en Favoritos.",
   "@fanProfileSuggestionsSubtitle": {
     "description": "Subtítulo de la lista sugerida para seguir"
   },
@@ -5832,11 +5856,15 @@
   "@fanProfileSuggestionsCompetitionsTitle": {
     "description": "Subsección de competencias sugeridas en el perfil de Aficionado"
   },
+  "fanProfileSuggestionsTeamsTitle": "Equipos destacados",
+  "@fanProfileSuggestionsTeamsTitle": {
+    "description": "Subsección de equipos sugeridos en el perfil de Aficionado"
+  },
   "fanProfileSuggestionsPlayersTitle": "Jugadores destacados",
   "@fanProfileSuggestionsPlayersTitle": {
     "description": "Subsección de jugadores sugeridos en el perfil de Aficionado"
   },
-  "fanProfileSuggestionsEmpty": "Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.",
+  "fanProfileSuggestionsEmpty": "Aún no hay competencias, equipos ni jugadores registrados. Puedes guardar tu avatar y explorar después.",
   "@fanProfileSuggestionsEmpty": {
     "description": "Mensaje cuando aún no existen competencias ni jugadores disponibles para sugerir"
   },

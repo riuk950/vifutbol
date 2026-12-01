@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/providers/auth_providers.dart';
+import '../../domain/entities/auth_flow_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../design_system/kick_pulse_colors.dart';
 import '../design_system/kick_pulse_radii_spacing.dart';
@@ -87,6 +88,22 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final authState = ref.watch(authControllerProvider);
+
+    ref.listen<AuthFlowState>(authControllerProvider, (previous, next) {
+      if (!context.mounted) return;
+      final navigator = Navigator.of(context);
+      if (!navigator.canPop()) return;
+      final authenticatedNonGuest =
+          next.status == AuthStatus.authenticated &&
+          !(next.session?.user.isGuestFan ?? true);
+      if (authenticatedNonGuest || next.status == AuthStatus.needsOnboarding) {
+        navigator.popUntil((route) => route.isFirst);
+      } else if (next.status == AuthStatus.authenticated &&
+          (next.session?.user.isGuestFan ?? false) &&
+          previous?.status != AuthStatus.authenticated) {
+        navigator.maybePop();
+      }
+    });
 
     return Scaffold(
       backgroundColor: KickPulseColors.canvasBackground,

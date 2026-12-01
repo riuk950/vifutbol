@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
@@ -9,6 +11,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 import 'package:vifutbol/presentation/teams/widgets/kick_pulse_team_crest.dart';
 import 'package:vifutbol/presentation/teams/widgets/team_info_tab_view.dart';
 import 'package:vifutbol/presentation/teams/widgets/team_matches_tab_view.dart';
@@ -83,6 +86,23 @@ class TeamDetailScreen extends ConsumerWidget {
       l10n,
     );
 
+    var followTeamId = team.id;
+    try {
+      final dirTeams = ref.watch(teamsDirectoryControllerProvider).allTeams;
+      final normalizedName = team.normalizedName;
+      final matched = dirTeams
+          .where(
+            (t) =>
+                t.id == team.id || t.name.trim().toLowerCase() == normalizedName,
+          )
+          .firstOrNull;
+      if (matched != null) {
+        followTeamId = matched.id;
+      }
+    } catch (_) {
+      // Fall back safely when directory provider is unavailable in isolated tests.
+    }
+
     return DefaultTabController(
       length: 3,
       initialIndex: 0,
@@ -92,6 +112,8 @@ class TeamDetailScreen extends ConsumerWidget {
         appBar: AppBar(
           backgroundColor: KickPulseColors.surfaceBase,
           elevation: 0,
+          leadingWidth: 40,
+          titleSpacing: 4,
           leading: IconButton(
             key: const Key('team_detail_back_button'),
             icon: const Icon(
@@ -110,9 +132,9 @@ class TeamDetailScreen extends ConsumerWidget {
                 primaryColorHex: team.primaryColorHex,
                 secondaryColorHex: team.secondaryColorHex,
                 crestUrl: team.crestUrl,
-                size: 36,
+                size: 32,
               ),
-              const SizedBox(width: KickPulseRadiiSpacing.spaceSm),
+              const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -156,13 +178,21 @@ class TeamDetailScreen extends ConsumerWidget {
             ],
           ),
           actions: [
+            FanFavoriteToggleButton(
+              targetType: FanFavoriteTargetType.team,
+              targetId: followTeamId,
+              targetName: team.name,
+              targetSubtitle: team.shortCode,
+              targetAvatarUrl: team.crestUrl,
+              compact: true,
+            ),
             Padding(
               padding: const EdgeInsets.only(
-                right: KickPulseRadiiSpacing.spaceMd,
+                right: KickPulseRadiiSpacing.spaceSm,
               ),
               child: Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 120),
+                  constraints: const BoxConstraints(maxWidth: 96),
                   child: KickPulseBadge(
                     key: const Key('team_detail_eligibility_badge'),
                     label: badgeLabel,

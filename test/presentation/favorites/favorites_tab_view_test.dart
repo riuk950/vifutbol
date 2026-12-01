@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:vifutbol/application/controllers/auth_controller.dart';
 import 'package:vifutbol/application/controllers/players_directory_controller.dart';
+import 'package:vifutbol/application/controllers/teams_directory_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/fan_entity_favorites_providers.dart';
 import 'package:vifutbol/application/providers/foundation_providers.dart';
 import 'package:vifutbol/application/providers/player_dossier_providers.dart';
+import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/application/use_cases/authenticate_user_use_case.dart';
 import 'package:vifutbol/domain/entities/app_environment.dart';
@@ -20,9 +22,11 @@ import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/local_storage_status.dart';
 import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
+import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_draft.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
+import 'package:vifutbol/domain/entities/tournament_team.dart';
 import 'package:vifutbol/domain/entities/user_account.dart';
 import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/domain/failures/app_failure.dart';
@@ -31,12 +35,15 @@ import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
 import 'package:vifutbol/domain/repositories/fan_entity_favorites_repository.dart';
 import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
 import 'package:vifutbol/domain/repositories/player_dossier_repository.dart';
+import 'package:vifutbol/domain/repositories/teams_repository.dart';
 import 'package:vifutbol/domain/repositories/tournaments_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_theme.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/favorites/favorites_tab_view.dart';
 import 'package:vifutbol/presentation/players/player_dossier_detail_screen.dart';
+import 'package:vifutbol/presentation/teams/team_detail_screen.dart';
+import 'package:vifutbol/presentation/teams/widgets/kick_pulse_team_crest.dart';
 import 'package:vifutbol/presentation/tournaments/competition_detail_screen.dart';
 
 class _MockAuthRepository extends Mock implements AuthRepository {}
@@ -168,6 +175,39 @@ class _FakeTournamentsRepository implements TournamentsRepository {
       tournament;
 }
 
+class _FakeTeamsRepository implements TeamsRepository {
+  _FakeTeamsRepository({this.teamDirectory = const [], this.teams = const []});
+  final List<TeamDirectoryItem> teamDirectory;
+  final List<TournamentTeam> teams;
+
+  @override
+  Future<void> deleteTeam(String teamId) async {}
+
+  @override
+  Future<List<PlayerDirectoryItem>> loadAllPlayers() async => const [];
+
+  @override
+  Future<List<TeamDirectoryItem>> loadAllTeams() async => teamDirectory;
+
+  @override
+  Future<List<TournamentTeam>> loadTeams() async => teams;
+
+  @override
+  Future<List<TournamentTeam>> loadTeamsForTournament(
+    String tournamentId,
+  ) async =>
+      teams.where((t) => t.tournamentId == tournamentId).toList();
+
+  @override
+  Future<void> replaceTeamsForTournament(
+    String tournamentId,
+    List<TournamentTeam> teams,
+  ) async {}
+
+  @override
+  Future<TournamentTeam> saveTeam(TournamentTeam team) async => team;
+}
+
 class _PiiPlayerDossierRepository implements PlayerDossierRepository {
   @override
   Future<PlayerDossier> fetchDossier(PlayerDossier initialDossier) async {
@@ -200,11 +240,15 @@ void main() {
 
   Widget buildHarness({
     required _InMemoryFavoritesRepository repository,
+    UserAccount? user,
     List<ChampionshipTournament> tournaments = const [],
+    List<TeamDirectoryItem> teams = const [],
+    List<TournamentTeam> enrolledTeams = const [],
     List<PlayerDirectoryItem> players = const [],
     double textScaleFactor = 1.0,
     Map<String, WidgetBuilder>? routes,
   }) {
+    final activeUser = user ?? fanUser;
     return ProviderScope(
       overrides: [
         environmentConfigProvider.overrideWithValue(
@@ -216,10 +260,18 @@ void main() {
         connectivityRepositoryProvider.overrideWithValue(
           _FakeConnectivityRepository(),
         ),
-        authControllerProvider.overrideWith((_) => _TestAuthController(fanUser)),
+        authControllerProvider.overrideWith(
+          (_) => _TestAuthController(activeUser),
+        ),
         fanEntityFavoritesRepositoryProvider.overrideWithValue(repository),
         tournamentsRepositoryProvider.overrideWithValue(
           _FakeTournamentsRepository(tournaments),
+        ),
+        teamsRepositoryProvider.overrideWithValue(
+          _FakeTeamsRepository(teamDirectory: teams, teams: enrolledTeams),
+        ),
+        teamsDirectoryControllerProvider.overrideWith(
+          (_) => TeamsDirectoryController(initialTeams: teams),
         ),
         playersDirectoryControllerProvider.overrideWith(
           (_) => PlayersDirectoryController(initialPlayers: players),
@@ -250,7 +302,7 @@ void main() {
     );
   }
 
-  testWidgets('renders empty state and navigates via /competitions and /players shortcuts', (
+  testWidgets('renders empty state and navigates via /competitions, /teams, and /players shortcuts', (
     tester,
   ) async {
     final repo = _InMemoryFavoritesRepository();
@@ -261,6 +313,10 @@ void main() {
           '/competitions': (_) => Scaffold(
                 appBar: AppBar(),
                 body: const Text('CompetitionsDir'),
+              ),
+          '/teams': (_) => Scaffold(
+                appBar: AppBar(),
+                body: const Text('TeamsDir'),
               ),
           '/players': (_) => Scaffold(
                 appBar: AppBar(),
@@ -282,9 +338,54 @@ void main() {
     await tester.tap(find.byIcon(Icons.arrow_back));
     await tester.pumpAndSettle();
 
+    await tester.tap(find.byKey(const Key('favorites_explore_teams_button')));
+    await tester.pumpAndSettle();
+    expect(find.text('TeamsDir'), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.arrow_back));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byKey(const Key('favorites_explore_players_button')));
     await tester.pumpAndSettle();
     expect(find.text('PlayersDir'), findsOneWidget);
+  });
+
+  testWidgets('visitor / guest mode shows Spanish incentive view and routes CTA to /auth with 0 writes', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = _InMemoryFavoritesRepository();
+    final guestUser = UserAccount.guestFan(id: 'guest-cta');
+
+    await tester.pumpWidget(
+      buildHarness(
+        repository: repo,
+        user: guestUser,
+        textScaleFactor: 1.3,
+        routes: {
+          '/auth': (_) => const Scaffold(body: Text('WelcomeAuthRoute')),
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('favorites_guest_cta_view')), findsOneWidget);
+    expect(find.text('Guarda tus favoritos en un solo lugar'), findsOneWidget);
+    expect(
+      find.byKey(const Key('favorites_guest_auth_cta_button')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.byKey(const Key('favorites_guest_auth_cta_button')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('WelcomeAuthRoute'), findsOneWidget);
+    expect(await repo.loadFavorites(guestUser.id), isEmpty);
   });
 
   testWidgets('displays grouped competitions and players with circular avatar, unfollows cleanly, and protects 320x640 @ 1.3x', (
@@ -447,5 +548,72 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('favorites_empty_state')), findsOneWidget);
+  });
+
+  testWidgets('displays Equipos section with circular KickPulseTeamCrest, navigates to TeamDetailScreen, unfollows cleanly at 320x640 @ 1.3x', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final repo = _InMemoryFavoritesRepository(
+      initialItems: [
+        FanFavoriteItem(
+          userId: 'fan-1',
+          targetType: FanFavoriteTargetType.team,
+          targetId: 'club-1',
+          targetName: 'Leones del Valle FC',
+          targetSubtitle: 'LVL',
+          createdAt: now,
+          updatedAt: now,
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      buildHarness(
+        repository: repo,
+        textScaleFactor: 1.3,
+        teams: [
+          TeamDirectoryItem(
+            id: 'club-1',
+            name: 'Leones del Valle FC',
+            shortCode: 'LVL',
+            categoryLabel: 'Libre',
+            updatedAt: now,
+          ),
+        ],
+        enrolledTeams: [
+          TournamentTeam(
+            id: 'club-1',
+            name: 'Leones del Valle FC',
+            shortCode: 'LVL',
+            updatedAt: now,
+          ),
+        ],
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('favorites_teams_header')), findsOneWidget);
+    expect(find.byKey(const Key('favorite_team_card_club-1')), findsOneWidget);
+    expect(find.byKey(const Key('favorite_team_crest_club-1')), findsOneWidget);
+    expect(find.byType(KickPulseTeamCrest), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('favorite_team_card_club-1')));
+    await tester.pumpAndSettle();
+    expect(find.byType(TeamDetailScreen), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('team_detail_back_button')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('favorite_remove_team_club-1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('favorite_team_card_club-1')), findsNothing);
+    expect(find.byKey(const Key('favorites_empty_state')), findsOneWidget);
+    expect(tester.takeException(), isNull);
   });
 }

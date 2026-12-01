@@ -216,4 +216,59 @@ void main() {
     expect(loaded, hasLength(1));
     expect(loaded.single.targetId, 't-cached');
   });
+
+  test('LocalFanEntityFavoritesRepository migrates legacy fan_favorites once per user without re-importing after unfollow', () async {
+    await storage.writeString(
+      LocalFanEntityFavoritesRepository.legacyFavoriteTeamsStorageKey,
+      '[{"userId":"fan-1","tournamentId":"t-9","teamId":"team-legacy","teamName":"Real Sur","notificationsEnabled":true,"createdAt":"2026-12-01T10:00:00.000Z"},{"userId":"other-user","tournamentId":"t-9","teamId":"team-other","teamName":"Otro Club","notificationsEnabled":true,"createdAt":"2026-12-01T10:00:00.000Z"}]',
+    );
+
+    // First load migrates only fan-1's legacy team into unified favorites
+    final migrated = await local.loadFavorites('fan-1');
+    expect(migrated, hasLength(1));
+    expect(migrated.single.targetType, FanFavoriteTargetType.team);
+    expect(migrated.single.targetId, 'team-legacy');
+    expect(migrated.single.targetName, 'Real Sur');
+    // Legacy alert store stays untouched
+    expect(
+      await storage.readString(
+        LocalFanEntityFavoritesRepository.legacyFavoriteTeamsStorageKey,
+      ),
+      isNotNull,
+    );
+
+    // Unfollow migrated team and verify subsequent load does NOT re-import it
+    await local.removeFavorite(
+      userId: 'fan-1',
+      targetType: FanFavoriteTargetType.team,
+      targetId: 'team-legacy',
+    );
+    expect(await local.loadFavorites('fan-1'), isEmpty);
+  });
+
+  test('HybridFanEntityFavoritesRepository syncs autonomous team favorites offline via outbox', () async {
+    final autonomousTeam = FanFavoriteItem(
+      userId: 'fan-1',
+      targetType: FanFavoriteTargetType.team,
+      targetId: 'club-autonomo-1',
+      targetName: 'Estrellas FC',
+      targetSubtitle: 'EST',
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    connectivity.status = NetworkConnectionStatus.disconnected;
+    await hybrid.addFavorite(autonomousTeam);
+
+    final queued = outbox.items.values.toList();
+    expect(queued, hasLength(1));
+
+    connectivity.status = NetworkConnectionStatus.connected;
+    await hybrid.replayOutboxItem(queued.single);
+
+    final remoteSynced = await hybrid.loadFavorites('fan-1');
+    expect(remoteSynced, hasLength(1));
+    expect(remoteSynced.single.targetType, FanFavoriteTargetType.team);
+    expect(remoteSynced.single.targetId, 'club-autonomo-1');
+  });
 }

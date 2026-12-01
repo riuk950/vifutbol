@@ -7879,7 +7879,7 @@ abstract class AppLocalizations {
   /// Subtítulo de estado vacío en la pestaña Favoritos
   ///
   /// In es, this message translates to:
-  /// **'Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.'**
+  /// **'Sigue competencias, equipos y jugadores para acceder rápidamente a su información desde aquí.'**
   String get favoritesEmptySubtitle;
 
   /// Botón de acceso directo al directorio de competencias desde Favoritos
@@ -7887,6 +7887,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Explorar competencias'**
   String get favoritesExploreCompetitionsAction;
+
+  /// Botón de acceso directo al directorio de equipos desde Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Explorar equipos'**
+  String get favoritesExploreTeamsAction;
 
   /// Botón de acceso directo al directorio de jugadores desde Favoritos
   ///
@@ -7927,8 +7933,38 @@ abstract class AppLocalizations {
   /// Invitación para iniciar sesión cuando un Aficionado visitante intenta seguir un elemento
   ///
   /// In es, this message translates to:
-  /// **'Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.'**
+  /// **'Inicia sesión como Aficionado para guardar competencias, equipos y jugadores favoritos.'**
   String get favoritesGuestLoginPrompt;
+
+  /// Acción directa dentro del aviso para ir a la pantalla de inicio de sesión
+  ///
+  /// In es, this message translates to:
+  /// **'Iniciar sesión'**
+  String get favoritesGuestLoginAction;
+
+  /// Título de la vista de incentivo al registro en la pestaña Favoritos para visitantes
+  ///
+  /// In es, this message translates to:
+  /// **'Guarda tus favoritos en un solo lugar'**
+  String get favoritesGuestTitle;
+
+  /// Descripción de beneficios para visitantes en la pestaña Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Crea una cuenta o inicia sesión para seguir competencias, equipos y jugadores y acceder a ellos al instante desde aquí.'**
+  String get favoritesGuestSubtitle;
+
+  /// Botón CTA principal para crear cuenta o iniciar sesión desde Favoritos en modo visitante
+  ///
+  /// In es, this message translates to:
+  /// **'Crear cuenta o iniciar sesión'**
+  String get favoritesGuestAuthAction;
+
+  /// Encabezado de equipos seguidos en la pestaña Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Equipos seguidos'**
+  String get favoritesTeamsSection;
 
   /// Error cuando un rol distinto a Aficionado intenta modificar favoritos
   ///
@@ -8005,7 +8041,7 @@ abstract class AppLocalizations {
   /// Subtítulo de la lista sugerida para seguir
   ///
   /// In es, this message translates to:
-  /// **'Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.'**
+  /// **'Selecciona las competencias, equipos o jugadores que quieras ver de inmediato en Favoritos.'**
   String get fanProfileSuggestionsSubtitle;
 
   /// Subsección de competencias sugeridas en el perfil de Aficionado
@@ -8013,6 +8049,12 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Competencias disponibles'**
   String get fanProfileSuggestionsCompetitionsTitle;
+
+  /// Subsección de equipos sugeridos en el perfil de Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Equipos destacados'**
+  String get fanProfileSuggestionsTeamsTitle;
 
   /// Subsección de jugadores sugeridos en el perfil de Aficionado
   ///
@@ -8023,7 +8065,7 @@ abstract class AppLocalizations {
   /// Mensaje cuando aún no existen competencias ni jugadores disponibles para sugerir
   ///
   /// In es, this message translates to:
-  /// **'Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.'**
+  /// **'Aún no hay competencias, equipos ni jugadores registrados. Puedes guardar tu avatar y explorar después.'**
   String get fanProfileSuggestionsEmpty;
 
   /// Botón principal para guardar el perfil del Aficionado y sus favoritos sugeridos

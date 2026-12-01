@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/teams_providers.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
@@ -14,6 +15,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 import 'package:vifutbol/presentation/teams/team_detail_screen.dart';
 import 'package:vifutbol/presentation/teams/widgets/kick_pulse_team_crest.dart';
 
@@ -292,6 +294,15 @@ class _TeamsDirectoryScreenState extends ConsumerState<TeamsDirectoryScreen> {
                     ),
                   ],
                 ),
+              ),
+              const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
+              FanFavoriteToggleButton(
+                targetType: FanFavoriteTargetType.team,
+                targetId: team.id,
+                targetName: team.name,
+                targetSubtitle: team.shortCode,
+                targetAvatarUrl: team.crestUrl,
+                compact: true,
               ),
               const Icon(
                 Icons.chevron_right,

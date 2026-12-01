@@ -4561,10 +4561,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get favoritesEmptySubtitle =>
-      'Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.';
+      'Sigue competencias, equipos y jugadores para acceder rápidamente a su información desde aquí.';
 
   @override
   String get favoritesExploreCompetitionsAction => 'Explorar competencias';
+
+  @override
+  String get favoritesExploreTeamsAction => 'Explorar equipos';
 
   @override
   String get favoritesExplorePlayersAction => 'Explorar jugadores';
@@ -4586,7 +4589,23 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get favoritesGuestLoginPrompt =>
-      'Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.';
+      'Inicia sesión como Aficionado para guardar competencias, equipos y jugadores favoritos.';
+
+  @override
+  String get favoritesGuestLoginAction => 'Iniciar sesión';
+
+  @override
+  String get favoritesGuestTitle => 'Guarda tus favoritos en un solo lugar';
+
+  @override
+  String get favoritesGuestSubtitle =>
+      'Crea una cuenta o inicia sesión para seguir competencias, equipos y jugadores y acceder a ellos al instante desde aquí.';
+
+  @override
+  String get favoritesGuestAuthAction => 'Crear cuenta o iniciar sesión';
+
+  @override
+  String get favoritesTeamsSection => 'Equipos seguidos';
 
   @override
   String get favoritesFanOnlyError =>
@@ -4633,18 +4652,21 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fanProfileSuggestionsSubtitle =>
-      'Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.';
+      'Selecciona las competencias, equipos o jugadores que quieras ver de inmediato en Favoritos.';
 
   @override
   String get fanProfileSuggestionsCompetitionsTitle =>
       'Competencias disponibles';
 
   @override
+  String get fanProfileSuggestionsTeamsTitle => 'Equipos destacados';
+
+  @override
   String get fanProfileSuggestionsPlayersTitle => 'Jugadores destacados';
 
   @override
   String get fanProfileSuggestionsEmpty =>
-      'Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.';
+      'Aún no hay competencias, equipos ni jugadores registrados. Puedes guardar tu avatar y explorar después.';
 
   @override
   String get fanProfileSaveButton => 'Guardar perfil';

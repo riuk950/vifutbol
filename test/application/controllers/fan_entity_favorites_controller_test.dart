@@ -64,12 +64,26 @@ void main() {
       createdAt: DateTime(2026, 12, 1),
       updatedAt: DateTime(2026, 12, 1),
     );
-    streamController.add([item]);
+    final teamItem = FanFavoriteItem(
+      userId: 'fan-1',
+      targetType: FanFavoriteTargetType.team,
+      targetId: 'team-1',
+      targetName: 'Leones FC',
+      targetSubtitle: 'LFC',
+      createdAt: DateTime(2026, 12, 1),
+      updatedAt: DateTime(2026, 12, 1),
+    );
+    streamController.add([item, teamItem]);
     await Future<void>.delayed(Duration.zero);
 
     expect(controller.state.competitions, hasLength(1));
+    expect(controller.state.teams, hasLength(1));
     expect(
       controller.state.isFavorite(FanFavoriteTargetType.competition, 't-1'),
+      isTrue,
+    );
+    expect(
+      controller.state.isFavorite(FanFavoriteTargetType.team, 'team-1'),
       isTrue,
     );
 

@@ -12,6 +12,7 @@ import '../../../application/providers/fan_entity_favorites_providers.dart';
 import '../../../application/providers/foundation_providers.dart';
 import '../../../domain/entities/fan_favorite_item.dart';
 import '../../../domain/entities/role_profile_data.dart';
+import '../../../domain/entities/team_directory_item.dart';
 import '../../../domain/entities/user_role.dart';
 import '../../../domain/failures/app_failure.dart';
 import '../../../l10n/app_localizations.dart';
@@ -54,8 +55,10 @@ class _FanProfileCompletionScreenState
   String? _remoteAvatarUrl;
 
   final Set<String> _selectedCompetitionIds = <String>{};
+  final Set<String> _selectedTeamIds = <String>{};
   final Set<String> _selectedPlayerIds = <String>{};
   final Set<String> _initialCompetitionIds = <String>{};
+  final Set<String> _initialTeamIds = <String>{};
   final Set<String> _initialPlayerIds = <String>{};
 
   bool _isSaving = false;
@@ -84,6 +87,10 @@ class _FanProfileCompletionScreenState
     for (final item in existingFavorites.competitions) {
       _initialCompetitionIds.add(item.targetId);
       _selectedCompetitionIds.add(item.targetId);
+    }
+    for (final item in existingFavorites.teams) {
+      _initialTeamIds.add(item.targetId);
+      _selectedTeamIds.add(item.targetId);
     }
     for (final item in existingFavorites.players) {
       _initialPlayerIds.add(item.targetId);
@@ -326,6 +333,12 @@ class _FanProfileCompletionScreenState
       final tournaments = ref
           .read(competitionsDirectoryControllerProvider)
           .allTournaments;
+      List<TeamDirectoryItem> teams = const [];
+      try {
+        teams = ref.read(teamsDirectoryControllerProvider).allTeams;
+      } catch (_) {
+        // Safe fallback in isolated widget tests without teams repository override.
+      }
       final players = ref.read(playersDirectoryControllerProvider).allPlayers;
 
       final itemsToSave = <FanFavoriteItem>[];
@@ -339,6 +352,22 @@ class _FanProfileCompletionScreenState
               targetName: tournament.name,
               targetSubtitle:
                   '${tournament.category} · ${l10n.formatLabel(tournament.format)}',
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+        }
+      }
+      for (final team in teams) {
+        if (_selectedTeamIds.contains(team.id)) {
+          itemsToSave.add(
+            FanFavoriteItem(
+              userId: user.id,
+              targetType: FanFavoriteTargetType.team,
+              targetId: team.id,
+              targetName: team.name,
+              targetSubtitle: team.shortCode,
+              targetAvatarUrl: team.crestUrl,
               createdAt: now,
               updatedAt: now,
             ),
@@ -371,6 +400,14 @@ class _FanProfileCompletionScreenState
           await favoritesNotifier.removeFavorite(
             targetType: FanFavoriteTargetType.competition,
             targetId: removedCompetitionId,
+          );
+        }
+      }
+      for (final removedTeamId in _initialTeamIds) {
+        if (!_selectedTeamIds.contains(removedTeamId)) {
+          await favoritesNotifier.removeFavorite(
+            targetType: FanFavoriteTargetType.team,
+            targetId: removedTeamId,
           );
         }
       }
@@ -439,6 +476,12 @@ class _FanProfileCompletionScreenState
     final tournaments = ref
         .watch(competitionsDirectoryControllerProvider)
         .allTournaments;
+    List<TeamDirectoryItem> teams = const [];
+    try {
+      teams = ref.watch(teamsDirectoryControllerProvider).allTeams;
+    } catch (_) {
+      // Safe fallback in isolated widget tests without teams repository override.
+    }
     final players = ref.watch(playersDirectoryControllerProvider).allPlayers;
     final avatarProvider = _resolveAvatarProvider();
 
@@ -641,7 +684,7 @@ class _FanProfileCompletionScreenState
                         ),
                       ),
                       const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
-                      if (tournaments.isEmpty && players.isEmpty)
+                      if (tournaments.isEmpty && teams.isEmpty && players.isEmpty)
                         Text(
                           l10n.fanProfileSuggestionsEmpty,
                           key: const Key('fan_profile_suggestions_empty'),
@@ -695,7 +738,48 @@ class _FanProfileCompletionScreenState
                           }).toList(),
                         ),
                       ],
-                      if (tournaments.isNotEmpty && players.isNotEmpty)
+                      if (tournaments.isNotEmpty &&
+                          (teams.isNotEmpty || players.isNotEmpty))
+                        const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+                      if (teams.isNotEmpty) ...[
+                        Text(
+                          l10n.fanProfileSuggestionsTeamsTitle,
+                          style: KickPulseTypography.cardTitle,
+                        ),
+                        const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+                        Wrap(
+                          spacing: KickPulseRadiiSpacing.spaceSm,
+                          runSpacing: KickPulseRadiiSpacing.spaceSm,
+                          children: teams.take(8).map((team) {
+                            final selected = _selectedTeamIds.contains(team.id);
+                            return FilterChip(
+                              key: Key('fan_suggestion_team_${team.id}'),
+                              selected: selected,
+                              label: Text(
+                                '${team.name} (${team.shortCode})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              selectedColor: KickPulseColors.accentPrimary
+                                  .withAlpha(45),
+                              checkmarkColor: KickPulseColors.accentPrimary,
+                              onSelected: _isSaving
+                                  ? null
+                                  : (value) {
+                                      setState(() {
+                                        if (value) {
+                                          _selectedTeamIds.add(team.id);
+                                        } else {
+                                          _selectedTeamIds.remove(team.id);
+                                        }
+                                        _isDirty = true;
+                                      });
+                                    },
+                            );
+                          }).toList(),
+                        ),
+                      ],
+                      if (teams.isNotEmpty && players.isNotEmpty)
                         const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
                       if (players.isNotEmpty) ...[
                         Text(

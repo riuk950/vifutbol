@@ -24,6 +24,10 @@ class FanEntityFavoritesState {
       .where((item) => item.targetType == FanFavoriteTargetType.competition)
       .toList();
 
+  List<FanFavoriteItem> get teams => items
+      .where((item) => item.targetType == FanFavoriteTargetType.team)
+      .toList();
+
   List<FanFavoriteItem> get players => items
       .where((item) => item.targetType == FanFavoriteTargetType.player)
       .toList();

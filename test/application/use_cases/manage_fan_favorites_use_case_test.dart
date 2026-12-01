@@ -198,6 +198,15 @@ void main() {
           ),
           FanFavoriteItem(
             userId: 'fan-1',
+            targetType: FanFavoriteTargetType.team,
+            targetId: 'team-1',
+            targetName: 'Club Deportivo Norte',
+            targetSubtitle: 'CDN',
+            createdAt: now,
+            updatedAt: now,
+          ),
+          FanFavoriteItem(
+            userId: 'fan-1',
             targetType: FanFavoriteTargetType.player,
             targetId: 'p-1',
             targetName: 'Luis Díaz',
@@ -210,8 +219,12 @@ void main() {
       final captured =
           verify(() => repository.addFavoritesBatch(captureAny())).captured.single
               as List<FanFavoriteItem>;
-      expect(captured.length, 2);
+      expect(captured.length, 3);
       expect(captured.every((item) => item.userId == 'fan-1'), isTrue);
+      expect(
+        captured.any((item) => item.targetType == FanFavoriteTargetType.team),
+        isTrue,
+      );
     });
   });
 }

@@ -1,14 +1,20 @@
 /// Sports entities that an authenticated fan can follow in Favoritos.
 enum FanFavoriteTargetType {
   competition,
+  team,
   player;
 
   String get code => name;
 
   static FanFavoriteTargetType fromCode(String? raw) {
-    return raw == 'player'
-        ? FanFavoriteTargetType.player
-        : FanFavoriteTargetType.competition;
+    switch (raw) {
+      case 'team':
+        return FanFavoriteTargetType.team;
+      case 'player':
+        return FanFavoriteTargetType.player;
+      default:
+        return FanFavoriteTargetType.competition;
+    }
   }
 }
 

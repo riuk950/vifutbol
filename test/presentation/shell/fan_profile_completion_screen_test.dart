@@ -9,6 +9,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:vifutbol/application/controllers/auth_controller.dart';
 import 'package:vifutbol/application/controllers/competitions_directory_controller.dart';
 import 'package:vifutbol/application/controllers/players_directory_controller.dart';
+import 'package:vifutbol/application/controllers/teams_directory_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/document_scanner_providers.dart';
@@ -24,6 +25,7 @@ import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/local_storage_status.dart';
 import 'package:vifutbol/domain/entities/registered_player.dart';
 import 'package:vifutbol/domain/entities/role_profile_data.dart';
+import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/user_account.dart';
@@ -211,6 +213,7 @@ void main() {
   Widget buildTestApp({
     required Future<String?> Function(ImageSource source)? avatarPicker,
     List<ChampionshipTournament> tournaments = const [],
+    List<TeamDirectoryItem> teams = const [],
     List<PlayerDirectoryItem> players = const [],
     double textScaleFactor = 1.0,
     bool wrapWithHomeLauncher = false,
@@ -247,6 +250,9 @@ void main() {
           (_) => CompetitionsDirectoryController(
             initialTournaments: tournaments,
           ),
+        ),
+        teamsDirectoryControllerProvider.overrideWith(
+          (_) => TeamsDirectoryController(initialTeams: teams),
         ),
         playersDirectoryControllerProvider.overrideWith(
           (_) => PlayersDirectoryController(initialPlayers: players),
@@ -352,6 +358,14 @@ void main() {
             updatedAt: now,
           ),
         ],
+        teams: [
+          TeamDirectoryItem(
+            id: 'team-1',
+            name: 'Leones FC',
+            shortCode: 'LFC',
+            updatedAt: now,
+          ),
+        ],
         players: const [
           PlayerDirectoryItem(
             player: RegisteredPlayer(
@@ -384,6 +398,11 @@ void main() {
     await tester.tap(compChip);
     await tester.pumpAndSettle();
 
+    final teamChip = find.byKey(const Key('fan_suggestion_team_team-1'));
+    await tester.ensureVisible(teamChip);
+    await tester.tap(teamChip);
+    await tester.pumpAndSettle();
+
     final playerChip = find.byKey(const Key('fan_suggestion_player_p-10'));
     await tester.ensureVisible(playerChip);
     await tester.tap(playerChip);
@@ -396,7 +415,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(documentStorage.avatarUploadCalls, 1);
-    expect(favoritesRepo.items, hasLength(2));
+    expect(favoritesRepo.items, hasLength(3));
+    expect(
+      favoritesRepo.items.any((i) => i.targetType == FanFavoriteTargetType.team),
+      isTrue,
+    );
     expect(find.byKey(const Key('open_fan_profile')), findsOneWidget);
   });
 

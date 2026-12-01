@@ -3,10 +3,14 @@ import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 
 void main() {
   group('FanFavoriteTargetType', () {
-    test('parses competition and player codes safely with competition default', () {
+    test('parses competition, team, and player codes safely with competition default', () {
       expect(
         FanFavoriteTargetType.fromCode('competition'),
         FanFavoriteTargetType.competition,
+      );
+      expect(
+        FanFavoriteTargetType.fromCode('team'),
+        FanFavoriteTargetType.team,
       );
       expect(
         FanFavoriteTargetType.fromCode('player'),
@@ -17,6 +21,7 @@ void main() {
         FanFavoriteTargetType.competition,
       );
       expect(FanFavoriteTargetType.competition.code, 'competition');
+      expect(FanFavoriteTargetType.team.code, 'team');
       expect(FanFavoriteTargetType.player.code, 'player');
     });
   });
@@ -34,6 +39,15 @@ void main() {
         createdAt: now,
         updatedAt: now,
       );
+      final team = FanFavoriteItem(
+        userId: 'fan-1',
+        targetType: FanFavoriteTargetType.team,
+        targetId: 'team-55',
+        targetName: 'Atlético Nacional',
+        targetSubtitle: 'ATL',
+        createdAt: now,
+        updatedAt: now,
+      );
       final player = FanFavoriteItem(
         userId: 'fan-1',
         targetType: FanFavoriteTargetType.player,
@@ -44,7 +58,12 @@ void main() {
       );
 
       expect(comp.compositeKey, 'competition:t-100');
+      expect(team.compositeKey, 'team:team-55');
       expect(player.compositeKey, 'player:p-200');
+
+      final teamRoundTrip = FanFavoriteItem.fromJson(team.toJson());
+      expect(teamRoundTrip, equals(team));
+      expect(teamRoundTrip.targetType, FanFavoriteTargetType.team);
     });
 
     test('serializes to JSON and deserializes accurately', () {
