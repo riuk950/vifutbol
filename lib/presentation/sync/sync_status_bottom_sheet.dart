@@ -39,7 +39,8 @@ class SyncStatusBottomSheet extends ConsumerWidget {
         SyncOutboxEntityType.matchAlert => l10n.syncEntityMatchAlert,
         SyncOutboxEntityType.tournamentNews => l10n.syncEntityNews,
         SyncOutboxEntityType.seasonHonorRoll => l10n.syncEntityHonorRoll,
-        SyncOutboxEntityType.fanFavorite => l10n.syncEntityFavorite,
+        SyncOutboxEntityType.fanFavorite ||
+        SyncOutboxEntityType.fanEntityFavorite => l10n.syncEntityFavorite,
       };
 
   String _errorLabel(AppLocalizations l10n, SyncErrorCode? code) =>

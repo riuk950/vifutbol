@@ -3,7 +3,8 @@ enum AppShellSection {
   matches,
   explore,
   news,
-  profile;
+  profile,
+  favorites;
 
   /// Compatibility alias for [matches].
   static const AppShellSection matchday = AppShellSection.matches;

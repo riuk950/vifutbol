@@ -181,7 +181,7 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
         client
             .schema(schema)
             .from('fan_profiles')
-            .select('city, preferences')
+            .select('city, preferences, photo_url')
             .eq('user_account_id', userAccountId)
             .maybeSingle(),
         client
@@ -229,7 +229,10 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
           'secondary_positions': player['secondary_positions'],
           'document_front_url': player['document_front_url'],
           'document_back_url': player['document_back_url'],
-          'photo_url': player['photo_url'] ?? organizer?['photo_url'],
+          'photo_url':
+              player['photo_url'] ??
+              organizer?['photo_url'] ??
+              fan?['photo_url'],
         },
         if (referee != null) ...{
           'linked_referee_id': referee['id'],
@@ -279,7 +282,8 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
           'photo_url':
               player?['photo_url'] ??
               referee['photo_url'] ??
-              organizer?['photo_url'],
+              organizer?['photo_url'] ??
+              fan?['photo_url'],
         },
       };
       return merged.isEmpty ? null : merged;

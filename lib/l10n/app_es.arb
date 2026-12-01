@@ -5719,5 +5719,149 @@
   "organizerAvatarMaxSizeError": "La imagen supera el tamaño máximo permitido de 5 MB.",
   "@organizerAvatarMaxSizeError": {
     "description": "Mensaje cuando la imagen seleccionada supera los 5 MB"
+  },
+  "tabFavorites": "Favoritos",
+  "@tabFavorites": {
+    "description": "Etiqueta de la pestaña Favoritos en el menú inferior para el rol Aficionado"
+  },
+  "favoritesTitle": "Mis Favoritos",
+  "@favoritesTitle": {
+    "description": "Título principal de la pestaña Favoritos"
+  },
+  "favoritesCompetitionsSection": "Competencias seguidas",
+  "@favoritesCompetitionsSection": {
+    "description": "Encabezado de competencias seguidas en Favoritos"
+  },
+  "favoritesPlayersSection": "Jugadores seguidos",
+  "@favoritesPlayersSection": {
+    "description": "Encabezado de jugadores seguidos en Favoritos"
+  },
+  "favoritesEmptyTitle": "Aún no tienes favoritos",
+  "@favoritesEmptyTitle": {
+    "description": "Título de estado vacío cuando el Aficionado no sigue competencias ni jugadores"
+  },
+  "favoritesEmptySubtitle": "Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.",
+  "@favoritesEmptySubtitle": {
+    "description": "Subtítulo de estado vacío en la pestaña Favoritos"
+  },
+  "favoritesExploreCompetitionsAction": "Explorar competencias",
+  "@favoritesExploreCompetitionsAction": {
+    "description": "Botón de acceso directo al directorio de competencias desde Favoritos"
+  },
+  "favoritesExplorePlayersAction": "Explorar jugadores",
+  "@favoritesExplorePlayersAction": {
+    "description": "Botón de acceso directo al directorio de jugadores desde Favoritos"
+  },
+  "favoritesFollowAction": "Seguir",
+  "@favoritesFollowAction": {
+    "description": "Etiqueta accesible para seguir una competencia o jugador"
+  },
+  "favoritesUnfollowAction": "Dejar de seguir",
+  "@favoritesUnfollowAction": {
+    "description": "Etiqueta accesible para dejar de seguir una competencia o jugador"
+  },
+  "favoritesFollowingBadge": "Siguiendo",
+  "@favoritesFollowingBadge": {
+    "description": "Estado visual que indica que el elemento ya es favorito"
+  },
+  "favoritesAddedFeedback": "Agregado a tus favoritos.",
+  "@favoritesAddedFeedback": {
+    "description": "Confirmación al seguir una competencia o jugador"
+  },
+  "favoritesRemovedFeedback": "Eliminado de tus favoritos.",
+  "@favoritesRemovedFeedback": {
+    "description": "Confirmación al dejar de seguir una competencia o jugador"
+  },
+  "favoritesGuestLoginPrompt": "Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.",
+  "@favoritesGuestLoginPrompt": {
+    "description": "Invitación para iniciar sesión cuando un Aficionado visitante intenta seguir un elemento"
+  },
+  "favoritesFanOnlyError": "Los favoritos están disponibles exclusivamente para el rol Aficionado.",
+  "@favoritesFanOnlyError": {
+    "description": "Error cuando un rol distinto a Aficionado intenta modificar favoritos"
+  },
+  "favoritesLoadError": "No se pudieron cargar tus favoritos. Intenta nuevamente.",
+  "@favoritesLoadError": {
+    "description": "Mensaje de error al cargar el listado de favoritos"
+  },
+  "favoritesRetryAction": "Reintentar",
+  "@favoritesRetryAction": {
+    "description": "Botón para reintentar la carga de favoritos"
+  },
+  "fanProfileScreenTitle": "Perfil de Aficionado",
+  "@fanProfileScreenTitle": {
+    "description": "Título de la pantalla para completar o editar el perfil del Aficionado"
+  },
+  "fanProfileTileTitle": "Perfil de Aficionado",
+  "@fanProfileTileTitle": {
+    "description": "Título de la tarjeta de acceso al perfil en la pestaña Perfil para Aficionado"
+  },
+  "fanProfileTileSubtitleIncomplete": "Sube tu foto de avatar y elige tus primeros favoritos",
+  "@fanProfileTileSubtitleIncomplete": {
+    "description": "Subtítulo cuando el Aficionado aún no ha completado su perfil con foto de avatar"
+  },
+  "fanProfileTileSubtitleComplete": "Actualiza tu foto de avatar y tus favoritos sugeridos",
+  "@fanProfileTileSubtitleComplete": {
+    "description": "Subtítulo cuando el Aficionado ya completó su perfil con foto de avatar"
+  },
+  "fanProfileAvatarTitle": "Foto de avatar",
+  "@fanProfileAvatarTitle": {
+    "description": "Título de la sección de foto de avatar del Aficionado"
+  },
+  "fanProfileAvatarSubtitle": "Requerida para completar tu perfil. Formatos JPG, PNG o WebP hasta 5 MB.",
+  "@fanProfileAvatarSubtitle": {
+    "description": "Descripción de requisitos para el avatar del Aficionado"
+  },
+  "fanProfileAvatarRequiredError": "Selecciona o toma una foto de avatar para completar tu perfil.",
+  "@fanProfileAvatarRequiredError": {
+    "description": "Validación cuando se intenta guardar el perfil de Aficionado sin avatar"
+  },
+  "fanProfileAvatarOfflineError": "Se requiere conexión a internet para subir tu foto de avatar. Tus selecciones se conservan.",
+  "@fanProfileAvatarOfflineError": {
+    "description": "Mensaje cuando se intenta subir el avatar de Aficionado sin conexión"
+  },
+  "fanProfileSuggestionsTitle": "Sugerencias para seguir (opcional)",
+  "@fanProfileSuggestionsTitle": {
+    "description": "Título de la sección de competencias y jugadores sugeridos"
+  },
+  "fanProfileSuggestionsSubtitle": "Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.",
+  "@fanProfileSuggestionsSubtitle": {
+    "description": "Subtítulo de la lista sugerida para seguir"
+  },
+  "fanProfileSuggestionsCompetitionsTitle": "Competencias disponibles",
+  "@fanProfileSuggestionsCompetitionsTitle": {
+    "description": "Subsección de competencias sugeridas en el perfil de Aficionado"
+  },
+  "fanProfileSuggestionsPlayersTitle": "Jugadores destacados",
+  "@fanProfileSuggestionsPlayersTitle": {
+    "description": "Subsección de jugadores sugeridos en el perfil de Aficionado"
+  },
+  "fanProfileSuggestionsEmpty": "Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.",
+  "@fanProfileSuggestionsEmpty": {
+    "description": "Mensaje cuando aún no existen competencias ni jugadores disponibles para sugerir"
+  },
+  "fanProfileSaveButton": "Guardar perfil",
+  "@fanProfileSaveButton": {
+    "description": "Botón principal para guardar el perfil del Aficionado y sus favoritos sugeridos"
+  },
+  "fanProfileSaveSuccess": "Perfil de Aficionado y favoritos guardados con éxito.",
+  "@fanProfileSaveSuccess": {
+    "description": "Confirmación tras guardar exitosamente el perfil del Aficionado"
+  },
+  "fanProfileUnsavedTitle": "¿Descartar cambios?",
+  "@fanProfileUnsavedTitle": {
+    "description": "Título del diálogo de confirmación al salir con cambios sin guardar"
+  },
+  "fanProfileUnsavedMessage": "Tienes cambios sin guardar en tu perfil o sugerencias de favoritos. ¿Deseas salir sin guardar?",
+  "@fanProfileUnsavedMessage": {
+    "description": "Mensaje del diálogo de confirmación al salir del perfil de Aficionado con cambios sin guardar"
+  },
+  "fanProfileUnsavedStay": "Seguir editando",
+  "@fanProfileUnsavedStay": {
+    "description": "Opción para permanecer en el formulario de perfil de Aficionado"
+  },
+  "fanProfileUnsavedDiscard": "Salir sin guardar",
+  "@fanProfileUnsavedDiscard": {
+    "description": "Opción para salir descartando los cambios no guardados"
   }
 }

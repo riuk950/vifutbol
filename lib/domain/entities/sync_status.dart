@@ -28,6 +28,7 @@ enum SyncOutboxEntityType {
   tournamentNews,
   seasonHonorRoll,
   fanFavorite,
+  fanEntityFavorite,
 }
 
 /// Processing status of an individual item stored in the local outbox.

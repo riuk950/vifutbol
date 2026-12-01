@@ -36,6 +36,12 @@ void main() {
       controller.setSection(AppShellSection.profile);
       expect(controller.state.activeSection, AppShellSection.profile);
 
+      controller.setSection(AppShellSection.favorites);
+      expect(controller.state.activeSection, AppShellSection.favorites);
+
+      controller.setSectionByIndex(4);
+      expect(controller.state.activeSection, AppShellSection.favorites);
+
       controller.setSectionByIndex(0);
       expect(controller.state.activeSection, AppShellSection.matches);
 
@@ -43,7 +49,7 @@ void main() {
       controller.setSectionByIndex(-1);
       expect(controller.state.activeSection, AppShellSection.matches);
 
-      controller.setSectionByIndex(4);
+      controller.setSectionByIndex(5);
       expect(controller.state.activeSection, AppShellSection.matches);
     });
   });

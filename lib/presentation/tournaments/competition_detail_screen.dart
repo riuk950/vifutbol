@@ -8,6 +8,7 @@ import 'package:vifutbol/application/providers/teams_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/application/providers/venues_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/match_enums.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
@@ -16,6 +17,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 import 'package:vifutbol/presentation/matches/dialogs/generate_fixture_confirmation_dialog.dart';
 import 'package:vifutbol/presentation/tournaments/widgets/add_teams_to_competition_modal.dart';
 import 'package:vifutbol/presentation/tournaments/widgets/competition_detail_fab_menu.dart';
@@ -231,7 +233,14 @@ class _CompetitionDetailScreenState
             ],
           ),
           actions: [
-            if (tournament != null)
+            if (tournament != null) ...[
+              FanFavoriteToggleButton(
+                targetType: FanFavoriteTargetType.competition,
+                targetId: tournament.id,
+                targetName: tournament.name,
+                targetSubtitle: tournament.category,
+                compact: true,
+              ),
               Padding(
                 padding: const EdgeInsets.only(
                   right: KickPulseRadiiSpacing.spaceMd,
@@ -244,6 +253,7 @@ class _CompetitionDetailScreenState
                   ),
                 ),
               ),
+            ],
           ],
           bottom: TabBar(
             key: const Key('competition_detail_tab_bar'),

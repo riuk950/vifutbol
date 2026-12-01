@@ -272,3 +272,11 @@ class DocumentUploadFailure extends AppFailure {
   ]);
 }
 
+/// Emitted when a fan favorites validation or authorization check fails.
+class FanFavoritesFailure extends AppFailure {
+  const FanFavoritesFailure([
+    super.message = 'No se pudo actualizar tus favoritos. Intenta nuevamente.',
+    super.cause,
+  ]);
+}
+

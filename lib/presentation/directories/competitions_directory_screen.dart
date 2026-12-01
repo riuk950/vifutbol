@@ -4,6 +4,7 @@ import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
 import 'package:vifutbol/application/providers/tournaments_providers.dart';
 import 'package:vifutbol/domain/entities/championship_tournament.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/tournament_enums.dart';
 import 'package:vifutbol/domain/entities/ui_view_state.dart';
@@ -15,6 +16,7 @@ import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dar
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 import 'package:vifutbol/presentation/panel/widgets/organizer_profile_required_dialog.dart';
 import 'package:vifutbol/presentation/tournaments/competition_detail_screen.dart';
 import 'package:vifutbol/presentation/tournaments/tournament_form_screen.dart';
@@ -181,6 +183,15 @@ class _CompetitionsDirectoryScreenState
                                   variant: _statusBadgeVariant(
                                     tournament.status,
                                   ),
+                                ),
+                                FanFavoriteToggleButton(
+                                  targetType:
+                                      FanFavoriteTargetType.competition,
+                                  targetId: tournament.id,
+                                  targetName: tournament.name,
+                                  targetSubtitle:
+                                      '${tournament.category} · ${l10n.formatLabel(tournament.format)}',
+                                  compact: true,
                                 ),
                               ],
                             ),

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/controllers/players_directory_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/directory_providers.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/role_permission_matrix.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
@@ -16,6 +17,7 @@ import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_player_avatar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_search_bar.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_state_view.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 
 /// Players Directory screen with top persistent search bar, horizontal tournament
 /// filter selector chips, player performance profile sheet on tap, and contextual register action.
@@ -185,24 +187,23 @@ class _PlayersDirectoryScreenState
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Row(
+                                    Wrap(
+                                      spacing: KickPulseRadiiSpacing.spaceXs,
+                                      runSpacing: KickPulseRadiiSpacing.spaceXs,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Expanded(
-                                          child: Text(
-                                            p.fullName,
-                                            style: KickPulseTypography
-                                                .bodyPrimary
-                                                .copyWith(
-                                                  color: KickPulseColors
-                                                      .textPrimary,
-                                                  fontWeight: FontWeight.bold,
-                                                ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          width: KickPulseRadiiSpacing.spaceXs,
+                                        Text(
+                                          p.fullName,
+                                          style: KickPulseTypography
+                                              .bodyPrimary
+                                              .copyWith(
+                                                color:
+                                                    KickPulseColors.textPrimary,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                         KickPulseBadge(
                                           label: _positionLabel(
@@ -217,23 +218,22 @@ class _PlayersDirectoryScreenState
                                     const SizedBox(
                                       height: KickPulseRadiiSpacing.spaceXs,
                                     ),
-                                    Row(
+                                    Wrap(
+                                      spacing: KickPulseRadiiSpacing.spaceXs,
+                                      runSpacing: KickPulseRadiiSpacing.spaceXs,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.center,
                                       children: [
-                                        Expanded(
-                                          child: Text(
-                                            '${item.teamName} (${item.teamShortCode})',
-                                            style: KickPulseTypography
-                                                .captionMeta
-                                                .copyWith(
-                                                  color: KickPulseColors
-                                                      .textSecondary,
-                                                ),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                          ),
-                                        ),
-                                        const SizedBox(
-                                          width: KickPulseRadiiSpacing.spaceXs,
+                                        Text(
+                                          '${item.teamName} (${item.teamShortCode})',
+                                          style: KickPulseTypography
+                                              .captionMeta
+                                              .copyWith(
+                                                color: KickPulseColors
+                                                    .textSecondary,
+                                              ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
                                         ),
                                         KickPulseBadge(
                                           label: p.isEligible
@@ -250,6 +250,15 @@ class _PlayersDirectoryScreenState
                               ),
                               const SizedBox(
                                 width: KickPulseRadiiSpacing.spaceXs,
+                              ),
+                              FanFavoriteToggleButton(
+                                targetType: FanFavoriteTargetType.player,
+                                targetId: p.id,
+                                targetName: p.fullName,
+                                targetSubtitle:
+                                    '${item.teamName} (${item.teamShortCode})',
+                                targetAvatarUrl: p.photoUrl,
+                                compact: true,
                               ),
                               const Icon(
                                 Icons.chevron_right,

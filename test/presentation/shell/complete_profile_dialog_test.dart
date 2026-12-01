@@ -49,7 +49,10 @@ void main() {
     when(() => config.environment).thenReturn(AppEnvironment.development);
   });
 
-  Widget buildApp(_TestAuthController controller) {
+  Widget buildApp(
+    _TestAuthController controller, {
+    UserAccount? dialogUser,
+  }) {
     return ProviderScope(
       overrides: [
         authControllerProvider.overrideWith((_) => controller),
@@ -62,7 +65,22 @@ void main() {
           ...GlobalMaterialLocalizations.delegates,
         ],
         supportedLocales: AppLocalizations.supportedLocales,
-        home: const Scaffold(body: ProfileTabView()),
+        home: Scaffold(
+          appBar: AppBar(
+            actions: [
+              if (dialogUser != null)
+                Builder(
+                  builder: (context) => TextButton(
+                    key: const ValueKey('open_complete_profile_dialog_btn'),
+                    onPressed: () =>
+                        CompleteProfileDialog.show(context, user: dialogUser),
+                    child: const Text('Editar'),
+                  ),
+                ),
+            ],
+          ),
+          body: const ProfileTabView(),
+        ),
       ),
     );
   }
@@ -77,7 +95,10 @@ void main() {
       authorizedRoles: {UserRole.fan},
       onboardingCompleted: true,
       phone: '3001112233',
-      roleProfile: const RoleProfileData(city: 'Medellín'),
+      roleProfile: const RoleProfileData(
+        city: 'Medellín',
+        photoUrl: 'https://cdn.vifutbol.com/avatars/luis.jpg',
+      ),
     );
     final incompleteFan = UserAccount(
       id: 'u1',
@@ -111,10 +132,12 @@ void main() {
       ),
     );
 
-    await tester.pumpWidget(buildApp(controller));
+    await tester.pumpWidget(buildApp(controller, dialogUser: incompleteFan));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const ValueKey('profile_complete_action_button')));
+    await tester.tap(
+      find.byKey(const ValueKey('open_complete_profile_dialog_btn')),
+    );
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('complete_profile_phone_field')), findsOneWidget);

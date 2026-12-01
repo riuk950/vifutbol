@@ -151,7 +151,8 @@ class SupabaseCloudSyncService implements CloudSyncService {
     SyncOutboxEntityType.matchAlert => 4,
     SyncOutboxEntityType.seasonHonorRoll ||
     SyncOutboxEntityType.tournamentNews ||
-    SyncOutboxEntityType.fanFavorite => 5,
+    SyncOutboxEntityType.fanFavorite ||
+    SyncOutboxEntityType.fanEntityFavorite => 5,
   };
 
   Future<SyncFlushResult> _executeFlush(String userId) async {

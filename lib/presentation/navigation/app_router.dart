@@ -26,6 +26,7 @@ import 'package:vifutbol/presentation/shell/tabs/player_team_requests_screen.dar
 import 'package:vifutbol/presentation/shell/tabs/profile_faq_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/profile_legal_document_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/referee_personal_data_screen.dart';
+import 'package:vifutbol/presentation/shell/tabs/fan_profile_completion_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/referee_personal_data_summary_screen.dart';
 import 'package:vifutbol/presentation/shell/tabs/venues_tab_view.dart';
 import 'package:vifutbol/presentation/teams/coach_lineup_tracking_screen.dart';
@@ -116,6 +117,12 @@ class AppRouter {
     final newsHandler = Handler(
       handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
         return const AppShellScreen(initialSection: AppShellSection.news);
+      },
+    );
+
+    final favoritesHandler = Handler(
+      handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
+        return const AppShellScreen(initialSection: AppShellSection.favorites);
       },
     );
 
@@ -276,6 +283,12 @@ class AppRouter {
       },
     );
 
+    final fanProfileHandler = Handler(
+      handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
+        return const FanProfileCompletionScreen();
+      },
+    );
+
     final createTeamHandler = Handler(
       handlerFunc: (BuildContext? context, Map<String, List<String>> params) {
         return const CreateTeamScreen();
@@ -344,6 +357,12 @@ class AppRouter {
     router.define(
       '/news',
       handler: newsHandler,
+      transitionType: TransitionType.fadeIn,
+    );
+
+    router.define(
+      '/favorites',
+      handler: favoritesHandler,
       transitionType: TransitionType.fadeIn,
     );
     router.define(
@@ -490,6 +509,12 @@ class AppRouter {
     router.define(
       '/profile/organizer-personal-data/summary',
       handler: organizerPersonalDataSummaryHandler,
+      transitionType: TransitionType.fadeIn,
+    );
+
+    router.define(
+      '/profile/fan-profile',
+      handler: fanProfileHandler,
       transitionType: TransitionType.fadeIn,
     );
   }

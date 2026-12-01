@@ -264,6 +264,9 @@ class ProfileTabView extends ConsumerWidget {
                       } else if (activeRole == UserRole.organizer) {
                         Navigator.of(context)
                             .pushNamed('/profile/organizer-personal-data');
+                      } else if (activeRole == UserRole.fan) {
+                        Navigator.of(context)
+                            .pushNamed('/profile/fan-profile');
                       } else {
                         CompleteProfileDialog.show(context, user: user);
                       }
@@ -295,6 +298,65 @@ class ProfileTabView extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
+
+          // Fan Profile Section (Only visible for authenticated non-guest fan role)
+          if (!isGuest && activeRole == UserRole.fan) ...[
+            KickPulseCard(
+              child: InkWell(
+                key: const Key('profile_fan_profile_tile'),
+                onTap: () {
+                  Navigator.of(context).pushNamed('/profile/fan-profile');
+                },
+                borderRadius: BorderRadius.circular(
+                  KickPulseRadiiSpacing.cardRadius,
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: KickPulseRadiiSpacing.spaceSm,
+                    vertical: KickPulseRadiiSpacing.spaceXs,
+                  ),
+                  child: Row(
+                    children: [
+                      const CircleAvatar(
+                        backgroundColor: KickPulseColors.surfaceElevated,
+                        child: Icon(
+                          Icons.favorite_outline,
+                          color: KickPulseColors.accentPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceMd),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.fanProfileTileTitle,
+                              style: KickPulseTypography.cardTitle,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              (user?.isProfileCompleteForActiveRole ?? false)
+                                  ? l10n.fanProfileTileSubtitleComplete
+                                  : l10n.fanProfileTileSubtitleIncomplete,
+                              style: const TextStyle(
+                                color: KickPulseColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: KickPulseColors.textSecondary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: KickPulseRadiiSpacing.spaceMd),
+          ],
 
           // Coach Personal Data Section (Only visible for coach role)
           if (!isGuest &&

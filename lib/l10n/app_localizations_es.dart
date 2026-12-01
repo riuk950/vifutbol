@@ -4543,4 +4543,126 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get organizerAvatarMaxSizeError =>
       'La imagen supera el tamaño máximo permitido de 5 MB.';
+
+  @override
+  String get tabFavorites => 'Favoritos';
+
+  @override
+  String get favoritesTitle => 'Mis Favoritos';
+
+  @override
+  String get favoritesCompetitionsSection => 'Competencias seguidas';
+
+  @override
+  String get favoritesPlayersSection => 'Jugadores seguidos';
+
+  @override
+  String get favoritesEmptyTitle => 'Aún no tienes favoritos';
+
+  @override
+  String get favoritesEmptySubtitle =>
+      'Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.';
+
+  @override
+  String get favoritesExploreCompetitionsAction => 'Explorar competencias';
+
+  @override
+  String get favoritesExplorePlayersAction => 'Explorar jugadores';
+
+  @override
+  String get favoritesFollowAction => 'Seguir';
+
+  @override
+  String get favoritesUnfollowAction => 'Dejar de seguir';
+
+  @override
+  String get favoritesFollowingBadge => 'Siguiendo';
+
+  @override
+  String get favoritesAddedFeedback => 'Agregado a tus favoritos.';
+
+  @override
+  String get favoritesRemovedFeedback => 'Eliminado de tus favoritos.';
+
+  @override
+  String get favoritesGuestLoginPrompt =>
+      'Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.';
+
+  @override
+  String get favoritesFanOnlyError =>
+      'Los favoritos están disponibles exclusivamente para el rol Aficionado.';
+
+  @override
+  String get favoritesLoadError =>
+      'No se pudieron cargar tus favoritos. Intenta nuevamente.';
+
+  @override
+  String get favoritesRetryAction => 'Reintentar';
+
+  @override
+  String get fanProfileScreenTitle => 'Perfil de Aficionado';
+
+  @override
+  String get fanProfileTileTitle => 'Perfil de Aficionado';
+
+  @override
+  String get fanProfileTileSubtitleIncomplete =>
+      'Sube tu foto de avatar y elige tus primeros favoritos';
+
+  @override
+  String get fanProfileTileSubtitleComplete =>
+      'Actualiza tu foto de avatar y tus favoritos sugeridos';
+
+  @override
+  String get fanProfileAvatarTitle => 'Foto de avatar';
+
+  @override
+  String get fanProfileAvatarSubtitle =>
+      'Requerida para completar tu perfil. Formatos JPG, PNG o WebP hasta 5 MB.';
+
+  @override
+  String get fanProfileAvatarRequiredError =>
+      'Selecciona o toma una foto de avatar para completar tu perfil.';
+
+  @override
+  String get fanProfileAvatarOfflineError =>
+      'Se requiere conexión a internet para subir tu foto de avatar. Tus selecciones se conservan.';
+
+  @override
+  String get fanProfileSuggestionsTitle => 'Sugerencias para seguir (opcional)';
+
+  @override
+  String get fanProfileSuggestionsSubtitle =>
+      'Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.';
+
+  @override
+  String get fanProfileSuggestionsCompetitionsTitle =>
+      'Competencias disponibles';
+
+  @override
+  String get fanProfileSuggestionsPlayersTitle => 'Jugadores destacados';
+
+  @override
+  String get fanProfileSuggestionsEmpty =>
+      'Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.';
+
+  @override
+  String get fanProfileSaveButton => 'Guardar perfil';
+
+  @override
+  String get fanProfileSaveSuccess =>
+      'Perfil de Aficionado y favoritos guardados con éxito.';
+
+  @override
+  String get fanProfileUnsavedTitle => '¿Descartar cambios?';
+
+  @override
+  String get fanProfileUnsavedMessage =>
+      'Tienes cambios sin guardar en tu perfil o sugerencias de favoritos. ¿Deseas salir sin guardar?';
+
+  @override
+  String get fanProfileUnsavedStay => 'Seguir editando';
+
+  @override
+  String get fanProfileUnsavedDiscard => 'Salir sin guardar';
 }

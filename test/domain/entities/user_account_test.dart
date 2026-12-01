@@ -194,18 +194,25 @@ void main() {
       expect(complete.isProfileCompleteForActiveRole, isTrue);
     });
 
-    test('authenticated fan requires phone and city, without documentId', () {
+    test('authenticated fan requires avatar photo only, without phone, city, or documentId', () {
       final incomplete = UserAccount(
         id: 'u5',
         fullName: 'Fan Pedro',
         email: 'pedro@test.com',
         activeRole: UserRole.fan,
         phone: '3150001122',
+        roleProfile: const RoleProfileData(city: 'Medellín'),
       );
       expect(incomplete.isProfileCompleteForActiveRole, isFalse);
 
-      final complete = incomplete.copyWith(
-        roleProfile: const RoleProfileData(city: 'Medellín'),
+      final complete = UserAccount(
+        id: 'u5b',
+        fullName: 'Fan Laura',
+        email: 'laura@test.com',
+        activeRole: UserRole.fan,
+        roleProfile: const RoleProfileData(
+          photoUrl: 'https://cdn.vifutbol.com/avatars/laura.jpg',
+        ),
       );
       expect(complete.isProfileCompleteForActiveRole, isTrue);
     });

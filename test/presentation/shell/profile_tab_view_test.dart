@@ -1737,5 +1737,118 @@ void main() {
         );
       },
     );
+
+    testWidgets(
+      'authenticated fan shows Datos incompletos without avatar and routes Completar mi perfil + fan tile to /profile/fan-profile',
+      (tester) async {
+        final incompleteFan = UserAccount(
+          id: 'fan-inc',
+          fullName: 'Lucía Hincha',
+          email: 'lucia@vifutbol.com',
+          activeRole: UserRole.fan,
+          isGuestFan: false,
+        );
+        final controller = _TestAuthController(
+          authRepository: authRepository,
+          initialState: AuthFlowState(
+            status: AuthStatus.authenticated,
+            session: AuthSession(
+              sessionId: 's-fan-1',
+              user: incompleteFan,
+              sessionToken: 't-fan-1',
+              authenticatedAt: DateTime(2026, 12, 1),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const ProfileTabView(),
+            controller: controller,
+            config: config,
+            routes: {
+              '/profile/fan-profile': (_) => Scaffold(
+                    appBar: AppBar(),
+                    body: const Text('FanProfileRoute'),
+                  ),
+            },
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Datos incompletos'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('profile_complete_action_button')),
+          findsOneWidget,
+        );
+        expect(find.byKey(const Key('profile_fan_profile_tile')), findsOneWidget);
+
+        await tester.tap(
+          find.byKey(const ValueKey('profile_complete_action_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('FanProfileRoute'), findsOneWidget);
+
+        Navigator.of(tester.element(find.text('FanProfileRoute'))).pop();
+        await tester.pumpAndSettle();
+
+        await tester.ensureVisible(
+          find.byKey(const Key('profile_fan_profile_tile')),
+        );
+        await tester.tap(find.byKey(const Key('profile_fan_profile_tile')));
+        await tester.pumpAndSettle();
+        expect(find.text('FanProfileRoute'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'authenticated fan with avatar shows Perfil completo badge and FileImage circular avatar',
+      (tester) async {
+        final tempDir = Directory.systemTemp.createTempSync('fan_avatar_test_');
+        addTearDown(() => tempDir.deleteSync(recursive: true));
+        final avatarFile = File('${tempDir.path}/fan.png')
+          ..writeAsBytesSync(<int>[1, 2, 3, 4]);
+
+        final completeFan = UserAccount(
+          id: 'fan-ok',
+          fullName: 'Lucía Hincha',
+          email: 'lucia@vifutbol.com',
+          activeRole: UserRole.fan,
+          isGuestFan: false,
+          roleProfile: RoleProfileData(photoUrl: avatarFile.path),
+        );
+        final controller = _TestAuthController(
+          authRepository: authRepository,
+          initialState: AuthFlowState(
+            status: AuthStatus.authenticated,
+            session: AuthSession(
+              sessionId: 's-fan-2',
+              user: completeFan,
+              sessionToken: 't-fan-2',
+              authenticatedAt: DateTime(2026, 12, 1),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const ProfileTabView(),
+            controller: controller,
+            config: config,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Perfil completo'), findsOneWidget);
+        expect(
+          find.byKey(const ValueKey('profile_complete_action_button')),
+          findsNothing,
+        );
+        final avatar = tester.widget<CircleAvatar>(
+          find.byKey(const ValueKey('profile_identity_avatar')),
+        );
+        expect(avatar.backgroundImage, isA<FileImage>());
+      },
+    );
   });
 }

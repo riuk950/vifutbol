@@ -6,12 +6,14 @@ import 'package:vifutbol/application/providers/foundation_providers.dart';
 import 'package:vifutbol/application/providers/matches_catalog_providers.dart';
 import 'package:vifutbol/application/providers/sync_bootstrap_provider.dart';
 import 'package:vifutbol/domain/entities/app_shell_section.dart';
+import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/domain/services/colombia_time_utils.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
 import 'package:vifutbol/presentation/alerts/widgets/fan_alerts_bell_action.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_badge.dart';
+import 'package:vifutbol/presentation/favorites/favorites_tab_view.dart';
 import 'package:vifutbol/presentation/news/widgets/news_filter_bottom_sheet.dart';
 import 'package:vifutbol/presentation/shell/tabs/matchday_tab_view.dart';
 import 'package:vifutbol/presentation/shell/tabs/news_tab_view.dart';
@@ -101,18 +103,31 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
     }
     final shellState = ref.watch(appShellControllerProvider);
     final authState = ref.watch(authControllerProvider);
-    final activeUserId = authState.session?.user.id ?? 'user-active-current';
+    final currentUser = authState.session?.user;
+    final isAuthenticatedFan =
+        currentUser != null &&
+        !currentUser.isGuestFan &&
+        currentUser.activeRole == UserRole.fan;
+    final activeUserId = currentUser?.id ?? 'user-active-current';
     final envConfig = ref.watch(environmentConfigProvider);
     final l10n = AppLocalizations.of(context);
     final isCalendarVisible =
         shellState.activeSection == AppShellSection.matchday;
 
-    final visualIndex = switch (shellState.activeSection) {
-      AppShellSection.matches => 0,
-      AppShellSection.news => 1,
-      AppShellSection.profile => 2,
-      AppShellSection.explore => 0,
-    };
+    final visualIndex = isAuthenticatedFan
+        ? switch (shellState.activeSection) {
+            AppShellSection.matches => 0,
+            AppShellSection.favorites => 1,
+            AppShellSection.news => 2,
+            AppShellSection.profile => 3,
+            AppShellSection.explore => 0,
+          }
+        : switch (shellState.activeSection) {
+            AppShellSection.matches => 0,
+            AppShellSection.news => 1,
+            AppShellSection.profile => 2,
+            AppShellSection.favorites || AppShellSection.explore => 0,
+          };
 
     return Scaffold(
       drawer: const AppNavigationDrawer(),
@@ -169,11 +184,18 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
           Expanded(
             child: IndexedStack(
               index: visualIndex,
-              children: const [
-                MatchdayTabView(),
-                NewsTabView(),
-                ProfileTabView(),
-              ],
+              children: isAuthenticatedFan
+                  ? const [
+                      MatchdayTabView(),
+                      FavoritesTabView(),
+                      NewsTabView(),
+                      ProfileTabView(),
+                    ]
+                  : const [
+                      MatchdayTabView(),
+                      NewsTabView(),
+                      ProfileTabView(),
+                    ],
             ),
           ),
         ],
@@ -181,12 +203,20 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
       bottomNavigationBar: NavigationBar(
         selectedIndex: visualIndex,
         onDestinationSelected: (index) {
-          final targetSection = switch (index) {
-            0 => AppShellSection.matches,
-            1 => AppShellSection.news,
-            2 => AppShellSection.profile,
-            _ => AppShellSection.matches,
-          };
+          final targetSection = isAuthenticatedFan
+              ? switch (index) {
+                  0 => AppShellSection.matches,
+                  1 => AppShellSection.favorites,
+                  2 => AppShellSection.news,
+                  3 => AppShellSection.profile,
+                  _ => AppShellSection.matches,
+                }
+              : switch (index) {
+                  0 => AppShellSection.matches,
+                  1 => AppShellSection.news,
+                  2 => AppShellSection.profile,
+                  _ => AppShellSection.matches,
+                };
           ref
               .read(appShellControllerProvider.notifier)
               .setSection(targetSection);
@@ -200,6 +230,15 @@ class _AppShellScreenState extends ConsumerState<AppShellScreen>
             ),
             label: l10n.tabMatchday,
           ),
+          if (isAuthenticatedFan)
+            NavigationDestination(
+              icon: const Icon(Icons.favorite_border),
+              selectedIcon: const Icon(
+                Icons.favorite,
+                color: KickPulseColors.accentPrimary,
+              ),
+              label: l10n.tabFavorites,
+            ),
           NavigationDestination(
             icon: const Icon(Icons.newspaper_outlined),
             selectedIcon: const Icon(

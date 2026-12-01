@@ -104,7 +104,7 @@ class UserAccount {
             _hasText(roleProfile?.documentFrontUrl) &&
             _hasText(roleProfile?.documentBackUrl);
       case UserRole.fan:
-        return hasPhone && _hasText(roleProfile?.city);
+        return _hasText(photoUrl) || _hasText(roleProfile?.photoUrl);
     }
   }
 

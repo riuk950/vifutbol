@@ -111,7 +111,7 @@ class PlayersDirectoryController extends StateNotifier<PlayersDirectoryState> {
 
   /// Loads players from [TeamsRepository] (Supabase cloud or local Hive cache).
   Future<void> loadPlayers() async {
-    if (teamsRepository == null) return;
+    if (teamsRepository == null || !mounted) return;
 
     if (state.allPlayers.isEmpty) {
       state = state.copyWith(
@@ -121,8 +121,10 @@ class PlayersDirectoryController extends StateNotifier<PlayersDirectoryState> {
 
     try {
       final players = await teamsRepository!.loadAllPlayers();
+      if (!mounted) return;
       updateData(players: players);
     } catch (e) {
+      if (!mounted) return;
       if (state.allPlayers.isEmpty) {
         state = state.copyWith(
           viewState: UiErrorState<List<PlayerDirectoryItem>>(
@@ -136,10 +138,11 @@ class PlayersDirectoryController extends StateNotifier<PlayersDirectoryState> {
   /// Triggers a pull-to-refresh reload from the cloud.
   /// Returns `true` if reload succeeded, or `false` on failure (e.g. offline).
   Future<bool> refreshPlayers() async {
-    if (teamsRepository == null) return true;
+    if (teamsRepository == null || !mounted) return true;
 
     try {
       final players = await teamsRepository!.loadAllPlayers();
+      if (!mounted) return false;
       updateData(players: players);
       return true;
     } catch (_) {
@@ -150,16 +153,19 @@ class PlayersDirectoryController extends StateNotifier<PlayersDirectoryState> {
 
   /// Updates the real-time search query.
   void updateSearchQuery(String query) {
+    if (!mounted) return;
     state = state.copyWith(searchQuery: query);
   }
 
   /// Clears the search query.
   void clearSearchQuery() {
+    if (!mounted) return;
     state = state.copyWith(searchQuery: '');
   }
 
   /// Updates the directory players list.
   void updateData({required List<PlayerDirectoryItem> players}) {
+    if (!mounted) return;
     final sorted = List<PlayerDirectoryItem>.from(players)
       ..sort(
         (a, b) => a.player.fullName.toLowerCase().compareTo(

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/providers/backup_and_season_closure_providers.dart';
 import 'package:vifutbol/application/providers/digital_match_report_providers.dart';
 import 'package:vifutbol/application/providers/fan_alerts_and_favorites_providers.dart';
+import 'package:vifutbol/application/providers/fan_entity_favorites_providers.dart';
 import 'package:vifutbol/application/providers/lineups_tracking_providers.dart';
 import 'package:vifutbol/application/providers/matches_catalog_providers.dart';
 import 'package:vifutbol/application/providers/sync_providers.dart';
@@ -34,6 +35,8 @@ Future<void> refreshControllerForSyncedEntity(
       case SyncOutboxEntityType.seasonHonorRoll:
       case SyncOutboxEntityType.fanFavorite:
         break;
+      case SyncOutboxEntityType.fanEntityFavorite:
+        await ref.read(fanEntityFavoritesControllerProvider.notifier).refresh();
     }
   } catch (_) {
     // Non-destructive: keep existing cached state if post-sync refresh fails.
@@ -57,6 +60,7 @@ final cloudSyncBootstrapProvider = Provider<void>((ref) {
   ref.watch(tournamentNewsRepositoryProvider);
   ref.watch(seasonHonorRollRepositoryProvider);
   ref.watch(fanFavoritesRepositoryProvider);
+  ref.watch(fanEntityFavoritesRepositoryProvider);
 
   ref
       .read(supabaseCloudSyncServiceProvider)

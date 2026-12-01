@@ -6,6 +6,7 @@ import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/document_scanner_providers.dart';
 import 'package:vifutbol/application/providers/player_dossier_providers.dart';
 import 'package:vifutbol/domain/entities/detailed_football_position.dart';
+import 'package:vifutbol/domain/entities/fan_favorite_item.dart';
 import 'package:vifutbol/domain/entities/player_dossier.dart';
 import 'package:vifutbol/domain/entities/team_enums.dart';
 import 'package:vifutbol/domain/services/player_dossier_visibility_policy.dart';
@@ -15,6 +16,7 @@ import 'package:vifutbol/presentation/design_system/kick_pulse_colors.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_radii_spacing.dart';
 import 'package:vifutbol/presentation/design_system/kick_pulse_typography.dart';
 import 'package:vifutbol/presentation/design_system/widgets/kick_pulse_card.dart';
+import 'package:vifutbol/presentation/favorites/widgets/fan_favorite_toggle_button.dart';
 
 /// Read-only Player Dossier screen enforcing RBAC visibility rules:
 /// - Organizer & Coach: full identity, demographics, tactical profile, and signed dual-side ID.
@@ -53,6 +55,15 @@ class PlayerDossierDetailScreen extends ConsumerWidget {
           l10n.playerDossierTitle,
           style: KickPulseTypography.screenTitle,
         ),
+        actions: [
+          FanFavoriteToggleButton(
+            targetType: FanFavoriteTargetType.player,
+            targetId: dossier.playerId,
+            targetName: dossier.fullName,
+            targetSubtitle: dossier.teamName,
+            targetAvatarUrl: dossier.photoUrl,
+          ),
+        ],
       ),
       body: SafeArea(
         child: SingleChildScrollView(

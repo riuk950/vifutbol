@@ -73,22 +73,25 @@ class TeamsDirectoryController extends StateNotifier<TeamsDirectoryState> {
   }) : super(TeamsDirectoryState.initial(initialTeams: initialTeams));
 
   void setSearchQuery(String query) {
+    if (!mounted) return;
     state = state.copyWith(searchQuery: query);
   }
 
   void clearSearchQuery() {
+    if (!mounted) return;
     state = state.copyWith(searchQuery: '');
   }
 
   /// Initial load of unique clubs from the repository (remote-first + Hive cache).
   Future<void> loadTeams() async {
     final repo = teamsRepository;
-    if (repo == null) return;
+    if (repo == null || !mounted) return;
 
     state = state.copyWith(viewState: const UiLoadingState());
 
     try {
       final teams = await repo.loadAllTeams();
+      if (!mounted) return;
       final sorted = TeamsDirectoryState._sortAlphabetically(teams);
       state = state.copyWith(
         allTeams: sorted,
@@ -97,6 +100,7 @@ class TeamsDirectoryController extends StateNotifier<TeamsDirectoryState> {
             : UiContentState<List<TeamDirectoryItem>>(sorted),
       );
     } catch (e) {
+      if (!mounted) return;
       if (state.allTeams.isNotEmpty) {
         state = state.copyWith(
           viewState: UiContentState<List<TeamDirectoryItem>>(state.allTeams),
@@ -115,10 +119,11 @@ class TeamsDirectoryController extends StateNotifier<TeamsDirectoryState> {
   /// if it failed (preserving existing cached teams in state).
   Future<bool> refreshTeams() async {
     final repo = teamsRepository;
-    if (repo == null) return false;
+    if (repo == null || !mounted) return false;
 
     try {
       final teams = await repo.loadAllTeams();
+      if (!mounted) return false;
       final sorted = TeamsDirectoryState._sortAlphabetically(teams);
       state = state.copyWith(
         allTeams: sorted,
@@ -133,6 +138,7 @@ class TeamsDirectoryController extends StateNotifier<TeamsDirectoryState> {
   }
 
   void updateData({List<TeamDirectoryItem>? teams}) {
+    if (!mounted) return;
     final updatedTeams = TeamsDirectoryState._sortAlphabetically(
       teams ?? state.allTeams,
     );

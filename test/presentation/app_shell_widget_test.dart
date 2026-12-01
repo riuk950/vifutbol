@@ -1,13 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:vifutbol/application/controllers/auth_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/foundation_providers.dart';
+import 'package:vifutbol/application/use_cases/authenticate_user_use_case.dart';
 import 'package:vifutbol/domain/entities/app_environment.dart';
 import 'package:vifutbol/domain/entities/app_shell_section.dart';
+import 'package:vifutbol/domain/entities/auth_flow_state.dart';
+import 'package:vifutbol/domain/entities/auth_session.dart';
 import 'package:vifutbol/domain/entities/connectivity_status.dart';
 import 'package:vifutbol/domain/entities/local_storage_status.dart';
+import 'package:vifutbol/domain/entities/user_account.dart';
 import 'package:vifutbol/domain/entities/user_role.dart';
+import 'package:vifutbol/domain/repositories/auth_repository.dart';
 import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
 import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
 import 'package:vifutbol/l10n/app_localizations.dart';
@@ -49,6 +56,66 @@ class FakeConnectivityRepository implements ConnectivityRepository {
   @override
   Future<NetworkConnectionStatus> checkConnectivity() async =>
       NetworkConnectionStatus.connected;
+}
+
+class _MockAuthRepository extends Mock implements AuthRepository {}
+
+class _MockAuthenticateUserUseCase extends Mock
+    implements AuthenticateUserUseCase {}
+
+class _TestAuthController extends AuthController {
+  _TestAuthController(UserAccount user)
+      : super(
+          authRepository: _MockAuthRepository(),
+          authenticateUserUseCase: _MockAuthenticateUserUseCase(),
+        ) {
+    state = AuthFlowState(
+      status: AuthStatus.authenticated,
+      session: AuthSession(
+        sessionId: 'sess-1',
+        user: user,
+        sessionToken: 'tok-1',
+        authenticatedAt: DateTime(2026, 12, 1),
+      ),
+    );
+  }
+}
+
+Widget createSessionTestApp({
+  required UserAccount user,
+  double textScaleFactor = 1.0,
+  AppShellSection? initialSection,
+}) {
+  final activeConfig = EnvironmentConfig.development();
+  return ProviderScope(
+    overrides: [
+      environmentConfigProvider.overrideWithValue(activeConfig),
+      localStorageRepositoryProvider.overrideWithValue(
+        FakeLocalStorageRepository(),
+      ),
+      connectivityRepositoryProvider.overrideWithValue(
+        FakeConnectivityRepository(),
+      ),
+      authControllerProvider.overrideWith((_) => _TestAuthController(user)),
+    ],
+    child: MaterialApp(
+      theme: KickPulseTheme.darkTheme,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
+      ],
+      supportedLocales: const [Locale('es')],
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+          child: child!,
+        );
+      },
+      home: AppShellScreen(initialSection: initialSection),
+    ),
+  );
 }
 
 Widget createTestApp({
@@ -324,6 +391,96 @@ void main() {
           find.byKey(const Key('app_bar_news_filter_action')),
           findsNothing,
         );
+      },
+    );
+
+    testWidgets(
+      'authenticated non-guest UserRole.fan sees 4 tabs in exact order Partidos · Favoritos · Noticias · Perfil and no overflow at 320x640 @ 1.3x',
+      (tester) async {
+        tester.view.physicalSize = const Size(320, 640);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final authFan = UserAccount(
+          id: 'fan-1',
+          fullName: 'Sofía Aficionada',
+          email: 'sofia@vifutbol.com',
+          activeRole: UserRole.fan,
+          isGuestFan: false,
+        );
+
+        await tester.pumpWidget(
+          createSessionTestApp(user: authFan, textScaleFactor: 1.3),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final navBar = tester.widget<NavigationBar>(find.byType(NavigationBar));
+        expect(navBar.destinations.length, 4);
+        final labels = navBar.destinations
+            .map((d) => (d as NavigationDestination).label)
+            .toList();
+        expect(labels, ['Partidos', 'Favoritos', 'Noticias', 'Perfil']);
+
+        // Switch to Favoritos tab (index 1)
+        await tester.tap(
+          find.descendant(
+            of: find.byType(NavigationBar),
+            matching: find.text('Favoritos'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        final updatedNavBar = tester.widget<NavigationBar>(
+          find.byType(NavigationBar),
+        );
+        expect(updatedNavBar.selectedIndex, 1);
+        expect(find.byKey(const Key('favorites_empty_state')), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'guest fan and non-fan roles (organizer, coach, referee, player) render 3 tabs without Favoritos',
+      (tester) async {
+        final nonEligibleUsers = <UserAccount>[
+          UserAccount.guestFan(id: 'guest-1'),
+          ...[
+            UserRole.organizer,
+            UserRole.coach,
+            UserRole.referee,
+            UserRole.player,
+          ].map(
+            (role) => UserAccount(
+              id: 'u-${role.name}',
+              fullName: 'User ${role.name}',
+              email: '${role.name}@vifutbol.com',
+              activeRole: role,
+              isGuestFan: false,
+            ),
+          ),
+        ];
+
+        for (final account in nonEligibleUsers) {
+          await tester.pumpWidget(
+            createSessionTestApp(
+              user: account,
+              initialSection: AppShellSection.favorites,
+            ),
+          );
+          await tester.pumpAndSettle();
+
+          final navBar = tester.widget<NavigationBar>(
+            find.byType(NavigationBar),
+          );
+          expect(navBar.destinations.length, 3);
+          expect(navBar.selectedIndex, 0);
+          final labels = navBar.destinations
+              .map((d) => (d as NavigationDestination).label)
+              .toList();
+          expect(labels, ['Partidos', 'Noticias', 'Perfil']);
+        }
       },
     );
   });

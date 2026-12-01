@@ -7845,6 +7845,222 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'La imagen supera el tamaño máximo permitido de 5 MB.'**
   String get organizerAvatarMaxSizeError;
+
+  /// Etiqueta de la pestaña Favoritos en el menú inferior para el rol Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Favoritos'**
+  String get tabFavorites;
+
+  /// Título principal de la pestaña Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Mis Favoritos'**
+  String get favoritesTitle;
+
+  /// Encabezado de competencias seguidas en Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Competencias seguidas'**
+  String get favoritesCompetitionsSection;
+
+  /// Encabezado de jugadores seguidos en Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Jugadores seguidos'**
+  String get favoritesPlayersSection;
+
+  /// Título de estado vacío cuando el Aficionado no sigue competencias ni jugadores
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no tienes favoritos'**
+  String get favoritesEmptyTitle;
+
+  /// Subtítulo de estado vacío en la pestaña Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Sigue competencias y jugadores para acceder rápidamente a su información desde aquí.'**
+  String get favoritesEmptySubtitle;
+
+  /// Botón de acceso directo al directorio de competencias desde Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Explorar competencias'**
+  String get favoritesExploreCompetitionsAction;
+
+  /// Botón de acceso directo al directorio de jugadores desde Favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Explorar jugadores'**
+  String get favoritesExplorePlayersAction;
+
+  /// Etiqueta accesible para seguir una competencia o jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir'**
+  String get favoritesFollowAction;
+
+  /// Etiqueta accesible para dejar de seguir una competencia o jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Dejar de seguir'**
+  String get favoritesUnfollowAction;
+
+  /// Estado visual que indica que el elemento ya es favorito
+  ///
+  /// In es, this message translates to:
+  /// **'Siguiendo'**
+  String get favoritesFollowingBadge;
+
+  /// Confirmación al seguir una competencia o jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Agregado a tus favoritos.'**
+  String get favoritesAddedFeedback;
+
+  /// Confirmación al dejar de seguir una competencia o jugador
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminado de tus favoritos.'**
+  String get favoritesRemovedFeedback;
+
+  /// Invitación para iniciar sesión cuando un Aficionado visitante intenta seguir un elemento
+  ///
+  /// In es, this message translates to:
+  /// **'Inicia sesión como Aficionado para guardar competencias y jugadores favoritos.'**
+  String get favoritesGuestLoginPrompt;
+
+  /// Error cuando un rol distinto a Aficionado intenta modificar favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Los favoritos están disponibles exclusivamente para el rol Aficionado.'**
+  String get favoritesFanOnlyError;
+
+  /// Mensaje de error al cargar el listado de favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar tus favoritos. Intenta nuevamente.'**
+  String get favoritesLoadError;
+
+  /// Botón para reintentar la carga de favoritos
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get favoritesRetryAction;
+
+  /// Título de la pantalla para completar o editar el perfil del Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil de Aficionado'**
+  String get fanProfileScreenTitle;
+
+  /// Título de la tarjeta de acceso al perfil en la pestaña Perfil para Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil de Aficionado'**
+  String get fanProfileTileTitle;
+
+  /// Subtítulo cuando el Aficionado aún no ha completado su perfil con foto de avatar
+  ///
+  /// In es, this message translates to:
+  /// **'Sube tu foto de avatar y elige tus primeros favoritos'**
+  String get fanProfileTileSubtitleIncomplete;
+
+  /// Subtítulo cuando el Aficionado ya completó su perfil con foto de avatar
+  ///
+  /// In es, this message translates to:
+  /// **'Actualiza tu foto de avatar y tus favoritos sugeridos'**
+  String get fanProfileTileSubtitleComplete;
+
+  /// Título de la sección de foto de avatar del Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Foto de avatar'**
+  String get fanProfileAvatarTitle;
+
+  /// Descripción de requisitos para el avatar del Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Requerida para completar tu perfil. Formatos JPG, PNG o WebP hasta 5 MB.'**
+  String get fanProfileAvatarSubtitle;
+
+  /// Validación cuando se intenta guardar el perfil de Aficionado sin avatar
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona o toma una foto de avatar para completar tu perfil.'**
+  String get fanProfileAvatarRequiredError;
+
+  /// Mensaje cuando se intenta subir el avatar de Aficionado sin conexión
+  ///
+  /// In es, this message translates to:
+  /// **'Se requiere conexión a internet para subir tu foto de avatar. Tus selecciones se conservan.'**
+  String get fanProfileAvatarOfflineError;
+
+  /// Título de la sección de competencias y jugadores sugeridos
+  ///
+  /// In es, this message translates to:
+  /// **'Sugerencias para seguir (opcional)'**
+  String get fanProfileSuggestionsTitle;
+
+  /// Subtítulo de la lista sugerida para seguir
+  ///
+  /// In es, this message translates to:
+  /// **'Selecciona las competencias o jugadores que quieras ver de inmediato en Favoritos.'**
+  String get fanProfileSuggestionsSubtitle;
+
+  /// Subsección de competencias sugeridas en el perfil de Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Competencias disponibles'**
+  String get fanProfileSuggestionsCompetitionsTitle;
+
+  /// Subsección de jugadores sugeridos en el perfil de Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Jugadores destacados'**
+  String get fanProfileSuggestionsPlayersTitle;
+
+  /// Mensaje cuando aún no existen competencias ni jugadores disponibles para sugerir
+  ///
+  /// In es, this message translates to:
+  /// **'Aún no hay competencias ni jugadores registrados. Puedes guardar tu avatar y explorar después.'**
+  String get fanProfileSuggestionsEmpty;
+
+  /// Botón principal para guardar el perfil del Aficionado y sus favoritos sugeridos
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar perfil'**
+  String get fanProfileSaveButton;
+
+  /// Confirmación tras guardar exitosamente el perfil del Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Perfil de Aficionado y favoritos guardados con éxito.'**
+  String get fanProfileSaveSuccess;
+
+  /// Título del diálogo de confirmación al salir con cambios sin guardar
+  ///
+  /// In es, this message translates to:
+  /// **'¿Descartar cambios?'**
+  String get fanProfileUnsavedTitle;
+
+  /// Mensaje del diálogo de confirmación al salir del perfil de Aficionado con cambios sin guardar
+  ///
+  /// In es, this message translates to:
+  /// **'Tienes cambios sin guardar en tu perfil o sugerencias de favoritos. ¿Deseas salir sin guardar?'**
+  String get fanProfileUnsavedMessage;
+
+  /// Opción para permanecer en el formulario de perfil de Aficionado
+  ///
+  /// In es, this message translates to:
+  /// **'Seguir editando'**
+  String get fanProfileUnsavedStay;
+
+  /// Opción para salir descartando los cambios no guardados
+  ///
+  /// In es, this message translates to:
+  /// **'Salir sin guardar'**
+  String get fanProfileUnsavedDiscard;
 }
 
 class _AppLocalizationsDelegate
