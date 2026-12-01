@@ -46,8 +46,6 @@ class RolePermissionMatrix {
       RoleCapability.manageVenues,
       RoleCapability.approveRegistrations,
       RoleCapability.assignReferees,
-      RoleCapability.recordMatchEvents,
-      RoleCapability.closeMatchReport,
       RoleCapability.viewPersonalStats,
       RoleCapability.viewPublicContent,
       RoleCapability.viewCloudSyncIndicator,

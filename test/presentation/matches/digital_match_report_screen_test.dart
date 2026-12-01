@@ -372,10 +372,209 @@ void main() {
         find.byKey(const Key('digital_match_report_unauthorized_banner')),
         findsOneWidget,
       );
+      expect(
+        find.byKey(const Key('digital_match_report_offline_toggle')),
+        findsNothing,
+      );
       expect(find.text('Iniciar Partido'), findsNothing);
       expect(
         find.byKey(const Key('digital_match_report_observations_field')),
         findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'shows read-only scoreboard, events, and observations without edit controls for organizer on open and closed reports and at 320x640 with 1.3x text scale',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 640));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      final organizer = UserAccount(
+        id: 'u-org-ro',
+        fullName: 'Organizador Auditor',
+        email: 'auditor@vifutbol.com',
+        activeRole: UserRole.organizer,
+        authorizedRoles: {UserRole.organizer},
+        onboardingCompleted: true,
+      );
+
+      final openMatch = ChampionshipMatch(
+        id: 'm-org-open',
+        tournamentId: 't-1',
+        roundNumber: 2,
+        roundName: 'Jornada 2',
+        homeTeamId: 'home-1',
+        awayTeamId: 'away-1',
+        refereeId: 'assigned-ref-99',
+        status: MatchStatus.inProgress,
+        homeScore: 1,
+        awayScore: 0,
+        updatedAt: now,
+      );
+
+      final goalEvent = MatchEvent(
+        id: 'evt-1',
+        matchId: 'm-org-open',
+        type: MatchEventType.goal,
+        minute: 14,
+        teamId: 'home-1',
+        primaryPlayerId: 'p-1',
+        primaryPlayerName: 'Jugador Uno',
+        primaryPlayerShirtNumber: 10,
+        createdAt: now,
+      );
+
+      when(() => lineupsRepo.loadConvocationForTeam(any(), any())).thenAnswer(
+        (inv) async => MatchLineupConvocation(
+          id: 'conv-${inv.positionalArguments[1]}',
+          tournamentId: 't-1',
+          teamId: inv.positionalArguments[1] as String,
+          updatedAt: now,
+          starterPlayerIds: const ['p-1'],
+        ),
+      );
+      when(() => reportsRepo.loadOrCreateReport(any())).thenAnswer(
+        (_) async => DigitalMatchReport(
+          matchId: 'm-org-open',
+          tournamentId: 't-1',
+          homeTeamId: 'home-1',
+          awayTeamId: 'away-1',
+          currentPeriod: MatchPeriod.firstHalf,
+          homeScore: 1,
+          awayScore: 0,
+          events: [goalEvent],
+        ),
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: wrapScreen(match: openMatch, user: organizer),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const Key('digital_match_report_unauthorized_banner')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const Key('digital_match_report_offline_toggle')),
+        findsNothing,
+      );
+      expect(find.text('Local FC'), findsOneWidget);
+      expect(find.text('Visitante FC'), findsOneWidget);
+      expect(
+        find.byKey(const Key('digital_match_report_observations_field')),
+        findsNothing,
+      );
+      expect(find.text('Registrar Evento'), findsNothing);
+      expect(find.text('Cerrar Acta'), findsNothing);
+
+      // Closed report audit mode for Organizer
+      final closedMatch = openMatch.copyWith(
+        id: 'm-org-closed',
+        status: MatchStatus.completed,
+      );
+      when(() => reportsRepo.loadOrCreateReport(any())).thenAnswer(
+        (_) async => DigitalMatchReport(
+          matchId: 'm-org-closed',
+          tournamentId: 't-1',
+          homeTeamId: 'home-1',
+          awayTeamId: 'away-1',
+          currentPeriod: MatchPeriod.closed,
+          homeScore: 1,
+          awayScore: 0,
+          events: [goalEvent],
+          refereeObservations: 'Partido sin novedades disciplinarias.',
+          closedAt: now,
+          closedByUserId: 'u-ref-1',
+        ),
+      );
+
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(
+            size: Size(320, 640),
+            textScaler: TextScaler.linear(1.3),
+          ),
+          child: wrapScreen(match: closedMatch, user: organizer),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        find.byKey(const Key('digital_match_report_offline_toggle')),
+        findsNothing,
+      );
+      expect(
+        find.byKey(const Key('digital_match_report_observations_field')),
+        findsNothing,
+      );
+      expect(find.text('Registrar Evento'), findsNothing);
+      expect(find.text('Cerrar Acta'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'keeps offline toggle and edit controls enabled for assigned referee on open report',
+    (tester) async {
+      final match = ChampionshipMatch(
+        id: 'm-ref-edit',
+        tournamentId: 't-1',
+        roundNumber: 1,
+        roundName: 'Jornada 1',
+        homeTeamId: 'home-1',
+        awayTeamId: 'away-1',
+        refereeId: 'ref-linked-1',
+        status: MatchStatus.scheduled,
+        updatedAt: now,
+      );
+      when(() => lineupsRepo.loadConvocationForTeam(any(), any())).thenAnswer(
+        (inv) async => MatchLineupConvocation(
+          id: 'conv-${inv.positionalArguments[1]}',
+          tournamentId: 't-1',
+          teamId: inv.positionalArguments[1] as String,
+          updatedAt: now,
+          starterPlayerIds: const ['p-1'],
+        ),
+      );
+      when(() => reportsRepo.loadOrCreateReport(any())).thenAnswer(
+        (_) async => DigitalMatchReport(
+          matchId: 'm-ref-edit',
+          tournamentId: 't-1',
+          homeTeamId: 'home-1',
+          awayTeamId: 'away-1',
+        ),
+      );
+
+      final assignedReferee = UserAccount(
+        id: 'u-ref-1',
+        fullName: 'Árbitro Asignado',
+        email: 'ref@vifutbol.com',
+        activeRole: UserRole.referee,
+        authorizedRoles: {UserRole.referee},
+        onboardingCompleted: true,
+        roleProfile: const RoleProfileData(linkedRefereeId: 'ref-linked-1'),
+      );
+
+      await tester.pumpWidget(wrapScreen(match: match, user: assignedReferee));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const Key('digital_match_report_offline_toggle')),
+        findsOneWidget,
+      );
+      expect(find.text('Iniciar Partido'), findsOneWidget);
+      expect(
+        find.byKey(const Key('digital_match_report_observations_field')),
+        findsOneWidget,
       );
     },
   );

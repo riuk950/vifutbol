@@ -1511,5 +1511,231 @@ void main() {
         expect(avatar.child, isNotNull);
       },
     );
+
+    testWidgets(
+      'shows Restringido for recordMatchEvents and closeMatchReport and Habilitado for administrative capabilities when activeRole is organizer',
+      (tester) async {
+        final organizer = UserAccount(
+          id: 'u-org-rbac',
+          fullName: 'Laura Organizadora',
+          email: 'laura@vifutbol.com',
+          activeRole: UserRole.organizer,
+          authorizedRoles: {UserRole.organizer},
+          onboardingCompleted: true,
+        );
+        final controller = _TestAuthController(
+          authRepository: authRepository,
+          initialState: AuthFlowState(
+            status: AuthStatus.authenticated,
+            session: AuthSession(
+              sessionId: 's-org-rbac',
+              user: organizer,
+              sessionToken: 'tok-org-rbac',
+              authenticatedAt: DateTime(2026, 12, 1),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const ProfileTabView(),
+            controller: controller,
+            config: config,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final recordRow = find.byKey(
+          const ValueKey('profile_capability_row_recordMatchEvents'),
+        );
+        final closeRow = find.byKey(
+          const ValueKey('profile_capability_row_closeMatchReport'),
+        );
+        await tester.scrollUntilVisible(
+          closeRow,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: recordRow,
+            matching: find.text('Registrar goles y tarjetas en vivo'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: recordRow, matching: find.text('Restringido')),
+          findsOneWidget,
+        );
+
+        expect(
+          find.descendant(
+            of: closeRow,
+            matching: find.text('Firmar y cerrar acta oficial del partido'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: closeRow, matching: find.text('Restringido')),
+          findsOneWidget,
+        );
+
+        const preservedOrganizerCaps = [
+          'manageTournaments',
+          'manageVenues',
+          'approveRegistrations',
+          'assignReferees',
+          'viewPersonalStats',
+          'viewPublicContent',
+          'viewCloudSyncIndicator',
+        ];
+        for (final capName in preservedOrganizerCaps) {
+          final row = find.byKey(ValueKey('profile_capability_row_$capName'));
+          await tester.ensureVisible(row);
+          await tester.pumpAndSettle();
+          expect(
+            find.descendant(of: row, matching: find.text('Habilitado')),
+            findsOneWidget,
+            reason: '$capName must remain Habilitado for organizer',
+          );
+        }
+      },
+    );
+
+    testWidgets(
+      'renders organizer permissions section without overflows at 320x640 and 1.3x text scaling',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        final organizer = UserAccount(
+          id: 'u-org-compact',
+          fullName: 'Carlos Organizador',
+          email: 'carlos.org@vifutbol.com',
+          activeRole: UserRole.organizer,
+          authorizedRoles: {UserRole.organizer},
+          onboardingCompleted: true,
+        );
+        final controller = _TestAuthController(
+          authRepository: authRepository,
+          initialState: AuthFlowState(
+            status: AuthStatus.authenticated,
+            session: AuthSession(
+              sessionId: 's-org-compact',
+              user: organizer,
+              sessionToken: 'tok-org-compact',
+              authenticatedAt: DateTime(2026, 12, 1),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(320, 640),
+              textScaler: TextScaler.linear(1.3),
+            ),
+            child: _wrapWithApp(
+              const ProfileTabView(),
+              controller: controller,
+              config: config,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+
+        final closeRow = find.byKey(
+          const ValueKey('profile_capability_row_closeMatchReport'),
+        );
+        await tester.scrollUntilVisible(
+          closeRow,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.descendant(of: closeRow, matching: find.text('Restringido')),
+          findsOneWidget,
+        );
+      },
+    );
+
+    testWidgets(
+      'shows Habilitado for recordMatchEvents and closeMatchReport when activeRole is referee',
+      (tester) async {
+        final referee = UserAccount(
+          id: 'u-ref-rbac',
+          fullName: 'Sofía Árbitra',
+          email: 'sofia.ref@vifutbol.com',
+          activeRole: UserRole.referee,
+          authorizedRoles: {UserRole.referee},
+          onboardingCompleted: true,
+        );
+        final controller = _TestAuthController(
+          authRepository: authRepository,
+          initialState: AuthFlowState(
+            status: AuthStatus.authenticated,
+            session: AuthSession(
+              sessionId: 's-ref-rbac',
+              user: referee,
+              sessionToken: 'tok-ref-rbac',
+              authenticatedAt: DateTime(2026, 12, 1),
+            ),
+          ),
+        );
+
+        await tester.pumpWidget(
+          _wrapWithApp(
+            const ProfileTabView(),
+            controller: controller,
+            config: config,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final recordRow = find.byKey(
+          const ValueKey('profile_capability_row_recordMatchEvents'),
+        );
+        final closeRow = find.byKey(
+          const ValueKey('profile_capability_row_closeMatchReport'),
+        );
+        await tester.scrollUntilVisible(
+          closeRow,
+          200,
+          scrollable: find.byType(Scrollable).first,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.descendant(
+            of: recordRow,
+            matching: find.text('Registrar goles y tarjetas en vivo'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: recordRow, matching: find.text('Habilitado')),
+          findsOneWidget,
+        );
+
+        expect(
+          find.descendant(
+            of: closeRow,
+            matching: find.text('Firmar y cerrar acta oficial del partido'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: closeRow, matching: find.text('Habilitado')),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

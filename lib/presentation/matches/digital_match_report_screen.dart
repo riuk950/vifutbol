@@ -102,14 +102,14 @@ class _DigitalMatchReportScreenState
 
     final actorUserId = authState.session?.user.id;
     final actorRefereeId = authState.session?.user.roleProfile?.linkedRefereeId;
-    final bool isAssignedOrOrganizer =
+    final bool isAssignedReferee =
         ManageDigitalMatchReportUseCase.isMatchAssignedToActor(
       match,
       activeRole: activeRole,
       actorUserId: actorUserId,
       actorRefereeId: actorRefereeId,
     );
-    final bool canEdit = isAssignedOrOrganizer && !report.isClosed;
+    final bool canEdit = isAssignedReferee && !report.isClosed;
 
     final homeName = state.homeTeam?.name ?? match.homeTeamId;
     final awayName = state.awayTeam?.name ?? match.awayTeamId;
@@ -121,27 +121,28 @@ class _DigitalMatchReportScreenState
       appBar: AppBar(
         title: const Text('Acta Digital del Árbitro'),
         actions: [
-          // Offline mode toggle for testing and field contingency
-          IconButton(
-            key: const Key('digital_match_report_offline_toggle'),
-            icon: Icon(
-              state.isOfflineMode ? Icons.cloud_off : Icons.cloud_done,
-              color: state.isOfflineMode
-                  ? Colors.amberAccent
-                  : KickPulseColors.accentPrimary,
+          if (canEdit)
+            // Offline mode toggle for testing and field contingency
+            IconButton(
+              key: const Key('digital_match_report_offline_toggle'),
+              icon: Icon(
+                state.isOfflineMode ? Icons.cloud_off : Icons.cloud_done,
+                color: state.isOfflineMode
+                    ? Colors.amberAccent
+                    : KickPulseColors.accentPrimary,
+              ),
+              tooltip: state.isOfflineMode
+                  ? 'Modo sin conexión activo (Toca para reconectar)'
+                  : 'Conexión activa (Toca para simular modo sin conexión)',
+              constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+              onPressed: () {
+                if (state.isOfflineMode) {
+                  controller.synchronizeOfflineQueue();
+                } else {
+                  controller.setOfflineMode(true);
+                }
+              },
             ),
-            tooltip: state.isOfflineMode
-                ? 'Modo sin conexión activo (Toca para reconectar)'
-                : 'Conexión activa (Toca para simular modo sin conexión)',
-            constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
-            onPressed: () {
-              if (state.isOfflineMode) {
-                controller.synchronizeOfflineQueue();
-              } else {
-                controller.setOfflineMode(true);
-              }
-            },
-          ),
         ],
       ),
       body: SafeArea(
@@ -190,7 +191,7 @@ class _DigitalMatchReportScreenState
               ),
 
             // Unauthorized referee read-only banner
-            if (!isAssignedOrOrganizer && !report.isClosed)
+            if (!isAssignedReferee && !report.isClosed)
               Container(
                 key: const Key('digital_match_report_unauthorized_banner'),
                 width: double.infinity,
@@ -285,21 +286,23 @@ class _DigitalMatchReportScreenState
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        if (report.currentPeriod.isRunning)
-                          const KickPulseBadge(
-                            label: 'EN JUEGO',
-                            variant: KickPulseBadgeVariant.live,
-                          )
-                        else if (report.isClosed)
-                          const KickPulseBadge(
-                            label: 'FINALIZADO',
-                            variant: KickPulseBadgeVariant.info,
-                          )
-                        else
-                          KickPulseBadge(
-                            label: _periodLabel(report.currentPeriod),
-                            variant: KickPulseBadgeVariant.neutral,
-                          ),
+                        Flexible(
+                          child: report.currentPeriod.isRunning
+                              ? const KickPulseBadge(
+                                  label: 'EN JUEGO',
+                                  variant: KickPulseBadgeVariant.live,
+                                )
+                              : report.isClosed
+                              ? const KickPulseBadge(
+                                  label: 'FINALIZADO',
+                                  variant: KickPulseBadgeVariant.info,
+                                )
+                              : KickPulseBadge(
+                                  label: _periodLabel(report.currentPeriod),
+                                  variant: KickPulseBadgeVariant.neutral,
+                                ),
+                        ),
+                        const SizedBox(width: KickPulseRadiiSpacing.spaceSm),
                         Text(
                           _formatTimer(totalElapsedSeconds),
                           style: KickPulseTypography.bodyPrimary.copyWith(
@@ -352,19 +355,24 @@ class _DigitalMatchReportScreenState
                         ),
 
                         // Tabular Score
-                        Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: KickPulseRadiiSpacing.spaceMd,
-                          ),
-                          child: Text(
-                            '${report.homeScore}  -  ${report.awayScore}',
-                            style: KickPulseTypography.displayScore.copyWith(
-                              fontSize: 36,
-                              fontWeight: FontWeight.bold,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                              letterSpacing: 2,
+                        Flexible(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: KickPulseRadiiSpacing.spaceSm,
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${report.homeScore}  -  ${report.awayScore}',
+                                style: KickPulseTypography.displayScore.copyWith(
+                                  fontSize: 36,
+                                  fontWeight: FontWeight.bold,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                  letterSpacing: 2,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -729,9 +737,13 @@ class _DigitalMatchReportScreenState
                 children: [
                   const Icon(Icons.timeline, size: 20),
                   const SizedBox(width: 8),
-                  Text(
-                    'Línea de Tiempo (${report.events.length})',
-                    style: KickPulseTypography.cardTitle.copyWith(fontSize: 16),
+                  Expanded(
+                    child: Text(
+                      'Línea de Tiempo (${report.events.length})',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: KickPulseTypography.cardTitle.copyWith(fontSize: 16),
+                    ),
                   ),
                 ],
               ),

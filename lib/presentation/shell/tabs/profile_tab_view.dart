@@ -643,6 +643,7 @@ class ProfileTabView extends ConsumerWidget {
                     : RolePermissionMatrix.hasCapability(activeRole, cap);
 
                 return Padding(
+                  key: ValueKey('profile_capability_row_${cap.name}'),
                   padding: const EdgeInsets.symmetric(
                     vertical: KickPulseRadiiSpacing.spaceXs,
                   ),
@@ -669,6 +670,7 @@ class ProfileTabView extends ConsumerWidget {
                           ),
                         ),
                       ),
+                      const SizedBox(width: KickPulseRadiiSpacing.spaceXs),
                       KickPulseBadge(
                         label: isGranted
                             ? l10n.capabilityGranted

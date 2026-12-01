@@ -240,5 +240,159 @@ void main() {
         ),
       );
     });
+
+    test(
+      'rejects UserRole.organizer and all non-referee roles across all 7 match report mutations with 0 persisted writes (HU 29.5)',
+      () async {
+        const subPlayer = RegisteredPlayer(
+          id: 'p-2',
+          fullName: 'Luis Díaz',
+          documentId: '2020',
+          position: PlayerPosition.forward,
+          shirtNumber: 7,
+          isEligible: true,
+        );
+        final inPlayReport = DigitalMatchReport(
+          matchId: match.id,
+          tournamentId: match.tournamentId,
+          homeTeamId: match.homeTeamId,
+          awayTeamId: match.awayTeamId,
+          currentPeriod: MatchPeriod.firstHalf,
+          homeScore: 1,
+          events: [
+            MatchEvent(
+              id: 'evt-existing-1',
+              matchId: match.id,
+              type: MatchEventType.goal,
+              minute: 10,
+              teamId: 'home-1',
+              primaryPlayerId: scorer.id,
+              primaryPlayerName: scorer.fullName,
+              createdAt: now,
+            ),
+          ],
+        );
+
+        Matcher isUnauthorizedFailure() => isA<MatchReportValidationFailure>()
+            .having((e) => e.code, 'code', MatchReportErrorCode.unauthorizedRole)
+            .having((e) => e.message, 'message', isNotEmpty);
+
+        await expectLater(
+          () => useCase.transitionMatchPeriod(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            targetPeriod: MatchPeriod.halfTime,
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.recordGoalEvent(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            teamId: 'home-1',
+            scorer: scorer,
+            minute: 15,
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.recordDisciplinaryCard(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            teamId: 'home-1',
+            player: scorer,
+            isDirectRed: false,
+            minute: 22,
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.recordSubstitution(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            teamId: 'home-1',
+            playerOut: scorer,
+            playerIn: subPlayer,
+            minute: 30,
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.removeMatchEvent(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            eventId: 'evt-existing-1',
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.updateRefereeObservations(
+            activeRole: UserRole.organizer,
+            match: match,
+            currentReport: inPlayReport,
+            observations: 'Intento administrativo',
+            actorUserId: 'org-user',
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        await expectLater(
+          () => useCase.closeOfficialMatchReport(
+            activeRole: UserRole.organizer,
+            userId: 'org-user',
+            match: match,
+            currentReport: inPlayReport,
+          ),
+          throwsA(isUnauthorizedFailure()),
+        );
+
+        for (final role in [UserRole.coach, UserRole.player, UserRole.fan]) {
+          await expectLater(
+            () => useCase.transitionMatchPeriod(
+              activeRole: role,
+              match: match,
+              currentReport: inPlayReport,
+              targetPeriod: MatchPeriod.halfTime,
+              actorUserId: 'actor-${role.name}',
+            ),
+            throwsA(isUnauthorizedFailure()),
+            reason: '${role.name} must be rejected from transitionMatchPeriod',
+          );
+          await expectLater(
+            () => useCase.closeOfficialMatchReport(
+              activeRole: role,
+              userId: 'actor-${role.name}',
+              match: match,
+              currentReport: inPlayReport,
+            ),
+            throwsA(isUnauthorizedFailure()),
+            reason: '${role.name} must be rejected from closeOfficialMatchReport',
+          );
+        }
+
+        verifyNever(
+          () => reportsRepo.saveReport(
+            any(),
+            newlyCreatedEvents: any(named: 'newlyCreatedEvents'),
+          ),
+        );
+        verifyNever(() => matchesRepo.saveMatch(any()));
+      },
+    );
   });
 }
