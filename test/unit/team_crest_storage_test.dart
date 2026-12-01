@@ -8,6 +8,7 @@ import 'package:vifutbol/domain/entities/team_directory_item.dart';
 import 'package:vifutbol/domain/entities/tournament_team.dart';
 import 'package:vifutbol/domain/failures/app_failure.dart';
 import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
+import 'package:vifutbol/infrastructure/repositories/hybrid_teams_repository.dart';
 import 'package:vifutbol/infrastructure/storage/supabase_document_storage_repository.dart';
 
 class _MockSupabaseClient extends Mock implements SupabaseClient {}
@@ -104,6 +105,27 @@ void main() {
         ),
         throwsA(isA<OfflineAuthOperationFailure>()),
       );
+    });
+
+    test('supports custom *-prod bucket parameterization for PROD isolation', () {
+      final prodStorageRepo = SupabaseDocumentStorageRepository(
+        client: _MockSupabaseClient(),
+        connectivity: connectivity,
+        bucketName: 'player-documents-prod',
+        avatarBucketName: 'player-avatars-prod',
+        teamCrestBucketName: 'team-crests-prod',
+      );
+      expect(prodStorageRepo.bucketName, 'player-documents-prod');
+      expect(prodStorageRepo.avatarBucketName, 'player-avatars-prod');
+      expect(prodStorageRepo.teamCrestBucketName, 'team-crests-prod');
+
+      final prodTeamsRemote = PostgrestTeamsRemoteDataSource(
+        client: _MockSupabaseClient(),
+        schema: 'vifutbolprod',
+        teamCrestBucketName: 'team-crests-prod',
+      );
+      expect(prodTeamsRemote.schema, 'vifutbolprod');
+      expect(prodTeamsRemote.teamCrestBucketName, 'team-crests-prod');
     });
   });
 }

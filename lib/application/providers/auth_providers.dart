@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../domain/entities/app_environment.dart';
 import '../../domain/entities/auth_flow_state.dart';
 import '../../domain/entities/role_permission_matrix.dart';
 import '../../domain/entities/user_role.dart';
@@ -20,9 +19,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final config = ref.watch(environmentConfigProvider);
   final supabaseClient = ref.watch(supabaseClientProvider);
 
-  if (config.environment == AppEnvironment.development &&
-      config.supabase.isConfigured &&
-      supabaseClient != null) {
+  if (config.supabase.isConfigured && supabaseClient != null) {
     return SupabaseAuthRepository(
       client: supabaseClient,
       storage: storage,

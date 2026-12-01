@@ -131,7 +131,7 @@ class EnvironmentConfig {
         SupabaseConfig(
           url: _resolveEnvVar('SUPABASE_URL', defaultValue: ''),
           anonKey: _resolveEnvVar('SUPABASE_ANON_KEY', defaultValue: ''),
-          schema: _resolveEnvVar('SUPABASE_SCHEMA', defaultValue: 'public'),
+          schema: _resolveEnvVar('SUPABASE_SCHEMA', defaultValue: 'vifutbolprod'),
         );
     _validateSupabase(AppEnvironment.production, resolvedSupabase);
 
@@ -145,6 +145,21 @@ class EnvironmentConfig {
       supabase: resolvedSupabase,
     );
   }
+
+  /// Storage bucket for user avatars in the active environment.
+  String get avatarsBucket => environment == AppEnvironment.production
+      ? 'player-avatars-prod'
+      : 'player-avatars';
+
+  /// Private storage bucket for identity and referee certification documents.
+  String get documentsBucket => environment == AppEnvironment.production
+      ? 'player-documents-prod'
+      : 'player-documents';
+
+  /// Storage bucket for team crests in the active environment.
+  String get teamCrestsBucket => environment == AppEnvironment.production
+      ? 'team-crests-prod'
+      : 'team-crests';
 
   static void _validatePrefix(AppEnvironment env, String prefix) {
     if (prefix.trim().isEmpty) {
@@ -180,6 +195,13 @@ class EnvironmentConfig {
       }
     }
 
+    if (env == AppEnvironment.development &&
+        config.schema.toLowerCase().contains('prod')) {
+      throw EnvironmentValidationFailure(
+        'Development configuration cannot use a production Supabase schema: ${config.schema}.',
+      );
+    }
+
     if (env == AppEnvironment.production &&
         config.schema.toLowerCase().contains('dev')) {
       throw EnvironmentValidationFailure(
@@ -189,8 +211,12 @@ class EnvironmentConfig {
 
     if (env == AppEnvironment.production && config.isConfigured) {
       final normalizedUrl = config.url.toLowerCase();
-      if (normalizedUrl.contains('supabase.artbusinesstechnology.com') ||
-          normalizedUrl.contains('dev')) {
+      final normalizedSchema = config.schema.toLowerCase();
+      final isSharedOracleHost = normalizedUrl.contains(
+        'supabase.artbusinesstechnology.com',
+      );
+      if (normalizedUrl.contains('dev') ||
+          (isSharedOracleHost && normalizedSchema != 'vifutbolprod')) {
         throw EnvironmentValidationFailure(
           'Production configuration cannot use a development Supabase URL: ${config.url}.',
         );
@@ -207,6 +233,11 @@ class EnvironmentConfig {
       'apiBaseUrl': apiBaseUrl,
       'apiAnonKey': '[REDACTED]',
       'showEnvironmentBanner': showEnvironmentBanner,
+      'storageBuckets': {
+        'avatars': avatarsBucket,
+        'documents': documentsBucket,
+        'teamCrests': teamCrestsBucket,
+      },
       'supabase': supabase.toSafeDiagnosticMap(),
     };
   }

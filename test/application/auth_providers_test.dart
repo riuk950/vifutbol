@@ -107,28 +107,45 @@ void main() {
     );
 
     test(
-      'uses LocalAuthRepository in production environment regardless of client',
+      'returns SupabaseAuthRepository in configured PROD environment and LocalAuthRepository when unconfigured',
       () {
-        final prodConfig = EnvironmentConfig.production(
+        final configuredProd = EnvironmentConfig.production(
           supabase: const SupabaseConfig(
-            url: 'https://prod-project.supabase.co',
+            url: 'https://supabase.artbusinesstechnology.com',
             anonKey: 'prod-anon-key',
-            schema: 'public',
+            schema: 'vifutbolprod',
           ),
         );
 
-        final container = ProviderContainer(
+        final configuredContainer = ProviderContainer(
           overrides: [
-            environmentConfigProvider.overrideWithValue(prodConfig),
+            environmentConfigProvider.overrideWithValue(configuredProd),
             localStorageRepositoryProvider.overrideWithValue(mockStorage),
             connectivityRepositoryProvider.overrideWithValue(mockConnectivity),
             supabaseClientProvider.overrideWithValue(mockSupabaseClient),
           ],
         );
-        addTearDown(container.dispose);
+        addTearDown(configuredContainer.dispose);
 
-        final repo = container.read(authRepositoryProvider);
-        expect(repo, isA<LocalAuthRepository>());
+        final configuredRepo = configuredContainer.read(authRepositoryProvider);
+        expect(configuredRepo, isA<SupabaseAuthRepository>());
+        expect((configuredRepo as SupabaseAuthRepository).schema, 'vifutbolprod');
+
+        final unconfiguredProd = EnvironmentConfig.production(
+          supabase: const SupabaseConfig.empty(),
+        );
+        final unconfiguredContainer = ProviderContainer(
+          overrides: [
+            environmentConfigProvider.overrideWithValue(unconfiguredProd),
+            localStorageRepositoryProvider.overrideWithValue(mockStorage),
+            connectivityRepositoryProvider.overrideWithValue(mockConnectivity),
+            supabaseClientProvider.overrideWithValue(mockSupabaseClient),
+          ],
+        );
+        addTearDown(unconfiguredContainer.dispose);
+
+        final fallbackRepo = unconfiguredContainer.read(authRepositoryProvider);
+        expect(fallbackRepo, isA<LocalAuthRepository>());
       },
     );
   });

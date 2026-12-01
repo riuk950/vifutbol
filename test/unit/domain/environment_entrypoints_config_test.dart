@@ -11,6 +11,10 @@ void main() {
         expect(config.showEnvironmentBanner, isTrue);
         expect(config.localStoragePrefix, 'vifutbol_dev');
         expect(config.appName, 'vifutbol DEV');
+        expect(config.supabase.schema, 'vifutboldev');
+        expect(config.avatarsBucket, 'player-avatars');
+        expect(config.documentsBucket, 'player-documents');
+        expect(config.teamCrestsBucket, 'team-crests');
       },
     );
 
@@ -22,6 +26,10 @@ void main() {
         expect(config.showEnvironmentBanner, isFalse);
         expect(config.localStoragePrefix, 'vifutbol_prod');
         expect(config.appName, 'vifutbol');
+        expect(config.supabase.schema, 'vifutbolprod');
+        expect(config.avatarsBucket, 'player-avatars-prod');
+        expect(config.documentsBucket, 'player-documents-prod');
+        expect(config.teamCrestsBucket, 'team-crests-prod');
       },
     );
   });

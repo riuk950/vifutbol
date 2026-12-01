@@ -55,10 +55,17 @@ abstract class SupabaseUserProfileDataSource {
 }
 
 class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
-  _PostgrestUserProfileDataSource({required this.client, required this.schema});
+  _PostgrestUserProfileDataSource({
+    required this.client,
+    required this.schema,
+    this.avatarsBucket = 'player-avatars',
+    this.documentsBucket = 'player-documents',
+  });
 
   final SupabaseClient client;
   final String schema;
+  final String avatarsBucket;
+  final String documentsBucket;
 
   @override
   Future<Map<String, dynamic>?> fetchByAuthUserId(String authUserId) {
@@ -153,6 +160,23 @@ class _PostgrestUserProfileDataSource implements SupabaseUserProfileDataSource {
 
   @override
   Future<void> deleteAccount() async {
+    final authUid = client.auth.currentUser?.id;
+    if (authUid != null && authUid.isNotEmpty) {
+      for (final bucket in <String>[avatarsBucket, documentsBucket]) {
+        try {
+          final files = await client.storage.from(bucket).list(path: authUid);
+          final paths = files
+              .map((file) => '$authUid/${file.name}')
+              .where((path) => path.isNotEmpty)
+              .toList();
+          if (paths.isNotEmpty) {
+            await client.storage.from(bucket).remove(paths);
+          }
+        } catch (_) {
+          // Best-effort Storage API cleanup prior to account cascade RPC.
+        }
+      }
+    }
     await client.schema(schema).rpc('delete_my_account');
   }
 
@@ -309,6 +333,8 @@ class SupabaseAuthRepository implements AuthRepository {
            _PostgrestUserProfileDataSource(
              client: client,
              schema: schema ?? config.supabase.schema,
+             avatarsBucket: config.avatarsBucket,
+             documentsBucket: config.documentsBucket,
            );
 
   final SupabaseClient client;
@@ -678,7 +704,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await client.auth.signUp(
         email: normalizedEmail,
         password: password,
-        data: {'full_name': trimmedName},
+        data: {'full_name': trimmedName, 'target_schema': schema},
       );
 
       final session = response.session;

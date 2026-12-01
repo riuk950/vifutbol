@@ -98,13 +98,13 @@ void main() {
     );
 
     test(
-      'SupabaseConfig exposes schema with vifutboldev default in dev and public in prod',
+      'SupabaseConfig exposes schema with vifutboldev default in dev and vifutbolprod in prod',
       () {
         final devConfig = EnvironmentConfig.development();
         final prodConfig = EnvironmentConfig.production();
 
         expect(devConfig.supabase.schema, 'vifutboldev');
-        expect(prodConfig.supabase.schema, 'public');
+        expect(prodConfig.supabase.schema, 'vifutbolprod');
 
         const schemaDev = SupabaseConfig(
           url: 'https://supabase.artbusinesstechnology.com',

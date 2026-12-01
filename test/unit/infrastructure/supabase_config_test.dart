@@ -120,6 +120,40 @@ void main() {
       expect(prodConfig.supabase.anonKey, 'valid-prod-key');
     });
 
+    test('production environment accepts Oracle host when isolated with vifutbolprod schema', () {
+      final prodConfig = EnvironmentConfig.production(
+        supabase: const SupabaseConfig(
+          url: 'https://supabase.artbusinesstechnology.com',
+          anonKey: 'valid-prod-key',
+          schema: 'vifutbolprod',
+        ),
+      );
+
+      expect(prodConfig.supabase.isConfigured, isTrue);
+      expect(prodConfig.supabase.schema, 'vifutbolprod');
+      expect(prodConfig.avatarsBucket, 'player-avatars-prod');
+      expect(prodConfig.documentsBucket, 'player-documents-prod');
+      expect(prodConfig.teamCrestsBucket, 'team-crests-prod');
+      expect(prodConfig.toSafeDiagnosticMap()['storageBuckets'], {
+        'avatars': 'player-avatars-prod',
+        'documents': 'player-documents-prod',
+        'teamCrests': 'team-crests-prod',
+      });
+    });
+
+    test('development environment rejects production vifutbolprod schema', () {
+      expect(
+        () => EnvironmentConfig.development(
+          supabase: const SupabaseConfig(
+            url: 'https://supabase.artbusinesstechnology.com',
+            anonKey: 'dev-key',
+            schema: 'vifutbolprod',
+          ),
+        ),
+        throwsA(isA<EnvironmentValidationFailure>()),
+      );
+    });
+
     test('rejects malformed Supabase URLs', () {
       expect(
         () => EnvironmentConfig.development(

@@ -132,9 +132,9 @@ void main() {
     );
     prodConfig = EnvironmentConfig.production(
       supabase: const SupabaseConfig(
-        url: 'https://prod-project.supabase.co',
+        url: 'https://supabase.artbusinesstechnology.com',
         anonKey: 'prod-anon-key',
-        schema: 'public',
+        schema: 'vifutbolprod',
       ),
     );
 
@@ -416,7 +416,10 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
-            data: const {'full_name': 'Valeria Quintero'},
+            data: const {
+              'full_name': 'Valeria Quintero',
+              'target_schema': 'vifutboldev',
+            },
           ),
         ).thenAnswer(
           (_) async => AuthResponse(session: session, user: session.user),
@@ -447,7 +450,53 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
-            data: const {'full_name': 'Valeria Quintero'},
+            data: const {
+              'full_name': 'Valeria Quintero',
+              'target_schema': 'vifutboldev',
+            },
+          ),
+        ).called(1);
+      },
+    );
+
+    test(
+      'registerAccount sends target_schema=vifutbolprod when using PROD config/schema',
+      () async {
+        final session = buildSession(
+          user: buildUser(fullName: 'Lucia Prod'),
+        );
+        when(
+          () => mockAuth.signUp(
+            email: email,
+            password: 'Password123!',
+            data: const {
+              'full_name': 'Lucia Prod',
+              'target_schema': 'vifutbolprod',
+            },
+          ),
+        ).thenAnswer(
+          (_) async => AuthResponse(session: session, user: session.user),
+        );
+        when(() => mockProfileDataSource.fetchByAuthUserId(uid)).thenAnswer(
+          (_) async => buildRow(fullName: 'Lucia Prod'),
+        );
+
+        final repo = buildRepository(config: prodConfig);
+        final result = await repo.registerAccount(
+          fullName: 'Lucia Prod',
+          email: email,
+          password: 'Password123!',
+        );
+
+        expect(result.user.fullName, 'Lucia Prod');
+        verify(
+          () => mockAuth.signUp(
+            email: email,
+            password: 'Password123!',
+            data: const {
+              'full_name': 'Lucia Prod',
+              'target_schema': 'vifutbolprod',
+            },
           ),
         ).called(1);
       },
@@ -461,7 +510,10 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
-            data: const {'full_name': 'Usuario Pendiente'},
+            data: const {
+              'full_name': 'Usuario Pendiente',
+              'target_schema': 'vifutboldev',
+            },
           ),
         ).thenAnswer((_) async => AuthResponse(session: null, user: user));
 
@@ -669,7 +721,10 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
-            data: const {'full_name': 'Diego'},
+            data: const {
+              'full_name': 'Diego',
+              'target_schema': 'vifutboldev',
+            },
           ),
         ).thenThrow(
           const AuthException(

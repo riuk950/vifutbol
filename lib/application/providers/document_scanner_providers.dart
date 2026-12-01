@@ -3,7 +3,6 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../domain/entities/app_environment.dart';
 import '../../domain/repositories/colombian_id_scanner_service.dart';
 import '../../domain/repositories/document_storage_repository.dart';
 import '../../infrastructure/scanner/mlkit_colombian_id_scanner_service.dart';
@@ -24,12 +23,13 @@ final documentStorageRepositoryProvider =
   final supabaseClient = ref.watch(supabaseClientProvider);
   final connectivity = ref.watch(connectivityRepositoryProvider);
 
-  if (config.environment == AppEnvironment.development &&
-      config.supabase.isConfigured &&
-      supabaseClient != null) {
+  if (config.supabase.isConfigured && supabaseClient != null) {
     return SupabaseDocumentStorageRepository(
       client: supabaseClient,
       connectivity: connectivity,
+      bucketName: config.documentsBucket,
+      avatarBucketName: config.avatarsBucket,
+      teamCrestBucketName: config.teamCrestsBucket,
     );
   }
 

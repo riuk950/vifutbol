@@ -34,6 +34,7 @@ final teamsRepositoryProvider = Provider<TeamsRepository>((ref) {
   final remote = PostgrestTeamsRemoteDataSource(
     client: client,
     schema: config.supabase.schema,
+    teamCrestBucketName: config.teamCrestsBucket,
   );
   final hybrid = HybridTeamsRepository(
     local: local,

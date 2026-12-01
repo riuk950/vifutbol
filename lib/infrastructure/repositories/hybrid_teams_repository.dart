@@ -28,12 +28,17 @@ abstract interface class TeamsRemoteDataSource {
   Future<List<TeamDirectoryItem>> fetchAllTeams();
 }
 
-/// PostgREST implementation targeting `vifutboldev.teams`, `tournament_teams`, and `players`.
+/// PostgREST implementation targeting configured schema (`teams`, `tournament_teams`, `players`).
 class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
-  PostgrestTeamsRemoteDataSource({required this.client, required this.schema});
+  PostgrestTeamsRemoteDataSource({
+    required this.client,
+    required this.schema,
+    this.teamCrestBucketName = 'team-crests',
+  });
 
   final SupabaseClient client;
   final String schema;
+  final String teamCrestBucketName;
 
   static String _normalizeShortCode(String code, String fallbackName) {
     final trimmed = code.trim();
@@ -206,7 +211,7 @@ class PostgrestTeamsRemoteDataSource implements TeamsRemoteDataSource {
               HybridRepositorySupport.uuidOrNull(team.coachId) ??
               masterTeamId;
           final crestPath = '$ownerId/crest_$masterTeamId.$ext';
-          final storage = client.storage.from('team-crests');
+          final storage = client.storage.from(teamCrestBucketName);
           await storage.upload(
             crestPath,
             localFile,

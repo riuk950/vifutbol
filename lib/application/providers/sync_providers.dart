@@ -5,7 +5,6 @@ import 'package:vifutbol/application/controllers/sync_status_controller.dart';
 import 'package:vifutbol/application/providers/auth_providers.dart';
 import 'package:vifutbol/application/providers/foundation_providers.dart';
 import 'package:vifutbol/application/providers/supabase_providers.dart';
-import 'package:vifutbol/domain/entities/app_environment.dart';
 import 'package:vifutbol/domain/entities/sync_outbox_item.dart';
 import 'package:vifutbol/domain/repositories/sync_outbox_repository.dart';
 import 'package:vifutbol/domain/services/cloud_sync_service.dart';
@@ -30,9 +29,7 @@ final hybridRepositorySupportProvider = Provider<HybridRepositorySupport>((
 final isRemoteCloudSyncEnabledProvider = Provider<bool>((ref) {
   final config = ref.watch(environmentConfigProvider);
   final client = ref.watch(supabaseClientProvider);
-  return config.environment == AppEnvironment.development &&
-      config.supabase.isConfigured &&
-      client != null;
+  return config.supabase.isConfigured && client != null;
 });
 
 /// Persistent FIFO [SyncOutboxRepository] provider.
