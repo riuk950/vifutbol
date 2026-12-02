@@ -164,6 +164,69 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> resendVerificationEmail({required String email}) async {
+    final conn = await connectivity.checkConnectivity();
+    if (conn.isDisconnected) {
+      throw const OfflineAuthOperationFailure(
+        'No hay conexión a internet para reenviar el correo de verificación.',
+      );
+    }
+  }
+
+  @override
+  Future<AuthSession> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) async {
+    final conn = await connectivity.checkConnectivity();
+    if (conn.isDisconnected) {
+      throw const OfflineAuthOperationFailure(
+        'No hay conexión a internet para verificar el código.',
+      );
+    }
+
+    final cleanCode = code.trim();
+    if (!RegExp(r'^\d{6}$').hasMatch(cleanCode)) {
+      throw const InvalidCredentialsFailure(
+        'El código de verificación es inválido o ya expiró. Solicita un correo nuevo.',
+      );
+    }
+
+    final normalizedEmail = email.trim().toLowerCase();
+    final accounts = await _getStoredAccounts();
+    final now = DateTime.now();
+    final account =
+        accounts[normalizedEmail] ??
+        UserAccount(
+          id: 'user-${now.millisecondsSinceEpoch}',
+          fullName: normalizedEmail.contains('@')
+              ? normalizedEmail.split('@').first
+              : 'Usuario KickPulse',
+          email: normalizedEmail,
+          activeRole: UserRole.fan,
+          authorizedRoles: const {UserRole.fan},
+          isGuestFan: false,
+          onboardingCompleted: false,
+        );
+
+    if (!accounts.containsKey(normalizedEmail)) {
+      accounts[normalizedEmail] = account;
+      await _saveAccounts(accounts);
+    }
+
+    final sessionId = 'session-${now.millisecondsSinceEpoch}';
+    final session = AuthSession(
+      sessionId: sessionId,
+      user: account,
+      sessionToken: 'token-$sessionId-${account.id}',
+      authenticatedAt: now,
+    );
+
+    await storage.writeString(_sessionKey, jsonEncode(session.toJson()));
+    return session;
+  }
+
+  @override
   Future<UserAccount> completeRoleOnboarding({
     required String userId,
     required UserRole selectedRole,

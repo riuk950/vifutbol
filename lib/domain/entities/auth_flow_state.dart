@@ -29,6 +29,12 @@ class AuthFlowState {
     this.draftEmail = '',
     this.draftFullName = '',
     this.lastFailure,
+    this.pendingVerificationEmail,
+    this.pendingVerificationFromLogin = false,
+    this.resendCooldownUntil,
+    this.isResendingVerification = false,
+    this.isVerifyingCode = false,
+    this.resendSuccessNotice = false,
   });
 
   /// Current authentication stage.
@@ -55,6 +61,24 @@ class AuthFlowState {
   /// Last failure encountered during an auth operation, if any.
   final AppFailure? lastFailure;
 
+  /// Target email awaiting verification (from signup or unverified login CTA).
+  final String? pendingVerificationEmail;
+
+  /// Indicates whether pending verification was opened from an unverified login attempt.
+  final bool pendingVerificationFromLogin;
+
+  /// Wall-clock timestamp until which resending verification email is cooled down.
+  final DateTime? resendCooldownUntil;
+
+  /// Single-flight flag while re-sending the verification email.
+  final bool isResendingVerification;
+
+  /// Single-flight flag while verifying the 6-digit OTP code.
+  final bool isVerifyingCode;
+
+  /// Indicates whether a verification email resend succeeded in the current view.
+  final bool resendSuccessNotice;
+
   /// Convenience getter checking if login attempts are currently locked out.
   bool get isLockedOut {
     final lock = lockedUntil;
@@ -69,6 +93,24 @@ class AuthFlowState {
     final diff = lock.difference(clock.now()).inSeconds;
     return diff > 0 ? diff : 0;
   }
+
+  /// True when the flow is awaiting email verification for [pendingVerificationEmail].
+  bool get isPendingEmailVerification =>
+      pendingVerificationEmail != null &&
+      pendingVerificationEmail!.trim().isNotEmpty;
+
+  /// Remaining seconds in the wall-clock 60-second resend cooldown.
+  int get remainingResendCooldownSeconds {
+    final until = resendCooldownUntil;
+    if (until == null) return 0;
+    final remainingMs = until.difference(clock.now()).inMilliseconds;
+    if (remainingMs <= 0) return 0;
+    return (remainingMs / 1000).ceil();
+  }
+
+  /// True when resending a verification email is permitted.
+  bool get canResendVerification =>
+      !isResendingVerification && remainingResendCooldownSeconds == 0;
 
   /// Returns true if a valid authenticated user or guest session is present.
   bool get isAuthenticated =>
@@ -86,6 +128,14 @@ class AuthFlowState {
     String? draftEmail,
     String? draftFullName,
     AppFailure? Function()? lastFailure,
+    String? pendingVerificationEmail,
+    bool clearPendingVerificationEmail = false,
+    bool? pendingVerificationFromLogin,
+    DateTime? resendCooldownUntil,
+    bool clearResendCooldownUntil = false,
+    bool? isResendingVerification,
+    bool? isVerifyingCode,
+    bool? resendSuccessNotice,
   }) {
     return AuthFlowState(
       status: status ?? this.status,
@@ -96,6 +146,18 @@ class AuthFlowState {
       draftEmail: draftEmail ?? this.draftEmail,
       draftFullName: draftFullName ?? this.draftFullName,
       lastFailure: lastFailure != null ? lastFailure() : this.lastFailure,
+      pendingVerificationEmail: clearPendingVerificationEmail
+          ? null
+          : (pendingVerificationEmail ?? this.pendingVerificationEmail),
+      pendingVerificationFromLogin:
+          pendingVerificationFromLogin ?? this.pendingVerificationFromLogin,
+      resendCooldownUntil: clearResendCooldownUntil
+          ? null
+          : (resendCooldownUntil ?? this.resendCooldownUntil),
+      isResendingVerification:
+          isResendingVerification ?? this.isResendingVerification,
+      isVerifyingCode: isVerifyingCode ?? this.isVerifyingCode,
+      resendSuccessNotice: resendSuccessNotice ?? this.resendSuccessNotice,
     );
   }
 
@@ -111,7 +173,13 @@ class AuthFlowState {
           lockedUntil == other.lockedUntil &&
           draftEmail == other.draftEmail &&
           draftFullName == other.draftFullName &&
-          lastFailure == other.lastFailure;
+          lastFailure == other.lastFailure &&
+          pendingVerificationEmail == other.pendingVerificationEmail &&
+          pendingVerificationFromLogin == other.pendingVerificationFromLogin &&
+          resendCooldownUntil == other.resendCooldownUntil &&
+          isResendingVerification == other.isResendingVerification &&
+          isVerifyingCode == other.isVerifyingCode &&
+          resendSuccessNotice == other.resendSuccessNotice;
 
   @override
   int get hashCode => Object.hash(
@@ -123,5 +191,11 @@ class AuthFlowState {
     draftEmail,
     draftFullName,
     lastFailure,
+    pendingVerificationEmail,
+    pendingVerificationFromLogin,
+    resendCooldownUntil,
+    isResendingVerification,
+    isVerifyingCode,
+    resendSuccessNotice,
   );
 }

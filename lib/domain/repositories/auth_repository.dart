@@ -24,6 +24,16 @@ abstract class AuthRepository {
     required String password,
   });
 
+  /// Re-dispatches a verification email for a pending email/password account.
+  Future<void> resendVerificationEmail({required String email});
+
+  /// Verifies a pending email address using the 6-digit numeric code sent by email
+  /// and returns the hydrated authenticated session.
+  Future<AuthSession> verifyEmailOtp({
+    required String email,
+    required String code,
+  });
+
   /// Creates and persists an offline guest session assigned to [UserRole.fan].
   /// Operates seamlessly without network connectivity.
   Future<AuthSession> continueAsGuestFan();

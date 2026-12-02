@@ -413,4 +413,101 @@ void main() {
       },
     );
   });
+
+  group('WelcomeAuthScreen Email Verification Flow Tests (HU 31.2)', () {
+    testWidgets(
+      'pending registration transitions cleanly to PendingEmailVerificationView showing email',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 820));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        when(
+          () => mockAuthRepository.registerAccount(
+            fullName: 'Valeria Quintero',
+            email: 'valeria@vifutbol.com',
+            password: 'Password123!',
+          ),
+        ).thenThrow(const EmailVerificationRequiredFailure());
+
+        await tester.pumpWidget(
+          createTestWidget(child: const WelcomeAuthScreen()),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(find.text('Crear cuenta'));
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'Valeria Quintero');
+        await tester.enterText(fields.at(1), 'valeria@vifutbol.com');
+        await tester.enterText(fields.at(2), 'Password123!');
+        await tester.pumpAndSettle();
+
+        final submitButton = find.widgetWithText(
+          KickPulseButton,
+          'Crear cuenta',
+        );
+        await tester.ensureVisible(submitButton);
+        await tester.tap(submitButton);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('pending_email_verification_view')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const Key('pending_verification_email_text')),
+          findsOneWidget,
+        );
+        expect(find.text('valeria@vifutbol.com'), findsOneWidget);
+        expect(find.text('Revisa tu correo'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'unverified login displays EmailNotConfirmedFailure CTA and opens PendingEmailVerificationView',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 820));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        when(
+          () => mockAuthRepository.signInWithEmail(
+            email: 'pendiente@vifutbol.com',
+            password: 'Password123!',
+          ),
+        ).thenThrow(const EmailNotConfirmedFailure());
+
+        await tester.pumpWidget(
+          createTestWidget(child: const WelcomeAuthScreen()),
+        );
+        await tester.pumpAndSettle();
+
+        final fields = find.byType(TextFormField);
+        await tester.enterText(fields.at(0), 'pendiente@vifutbol.com');
+        await tester.enterText(fields.at(1), 'Password123!');
+        await tester.pumpAndSettle();
+
+        final loginButton = find.widgetWithText(
+          KickPulseButton,
+          'Iniciar sesión',
+        );
+        await tester.ensureVisible(loginButton);
+        await tester.tap(loginButton);
+        await tester.pumpAndSettle();
+
+        final ctaFinder = find.byKey(const Key('auth_open_verification_cta'));
+        expect(ctaFinder, findsOneWidget);
+
+        await tester.ensureVisible(ctaFinder);
+        await tester.tap(ctaFinder);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const Key('pending_email_verification_view')),
+          findsOneWidget,
+        );
+        expect(find.text('pendiente@vifutbol.com'), findsOneWidget);
+      },
+    );
+  });
 }

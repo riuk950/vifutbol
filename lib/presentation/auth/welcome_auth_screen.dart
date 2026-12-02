@@ -3,10 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../application/providers/auth_providers.dart';
 import '../../domain/entities/auth_flow_state.dart';
+import '../../domain/failures/app_failure.dart';
 import '../../l10n/app_localizations.dart';
 import '../design_system/kick_pulse_colors.dart';
 import '../design_system/kick_pulse_radii_spacing.dart';
 import '../design_system/widgets/kick_pulse_button.dart';
+import 'widgets/pending_email_verification_view.dart';
 
 /// Screen managing user authentication, account creation, and guest fan onboarding.
 class WelcomeAuthScreen extends ConsumerStatefulWidget {
@@ -16,7 +18,8 @@ class WelcomeAuthScreen extends ConsumerStatefulWidget {
   ConsumerState<WelcomeAuthScreen> createState() => _WelcomeAuthScreenState();
 }
 
-class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
+class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
+    with WidgetsBindingObserver {
   int _selectedTab = 0; // 0 = Iniciar sesión, 1 = Crear cuenta
 
   late final TextEditingController _emailController;
@@ -28,6 +31,7 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     final authState = ref.read(authControllerProvider);
     _emailController = TextEditingController(text: authState.draftEmail);
     _passwordController = TextEditingController();
@@ -35,6 +39,13 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
 
     _emailController.addListener(_syncDrafts);
     _fullNameController.addListener(_syncDrafts);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      ref.read(authControllerProvider.notifier).syncResendCooldown();
+    }
   }
 
   void _syncDrafts() {
@@ -48,6 +59,7 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _emailController.dispose();
     _passwordController.dispose();
     _fullNameController.dispose();
@@ -116,8 +128,43 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
             ),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 440),
-              child: Form(
-                key: _formKey,
+              child: authState.isPendingEmailVerification
+                  ? PendingEmailVerificationView(
+                      email: authState.pendingVerificationEmail!,
+                      remainingSeconds:
+                          authState.remainingResendCooldownSeconds,
+                      canResend: authState.canResendVerification,
+                      isResending: authState.isResendingVerification,
+                      isVerifying: authState.isVerifyingCode,
+                      resendSuccessNotice: authState.resendSuccessNotice,
+                      lastFailure: authState.lastFailure,
+                      onVerifyCode: (code) async {
+                        await ref
+                            .read(authControllerProvider.notifier)
+                            .verifyEmailCode(
+                              email: authState.pendingVerificationEmail!,
+                              code: code,
+                            );
+                      },
+                      onResendEmail: () async {
+                        await ref
+                            .read(authControllerProvider.notifier)
+                            .resendVerificationEmail(
+                              email: authState.pendingVerificationEmail!,
+                            );
+                      },
+                      onBackToAuth: () {
+                        if (_emailController.text.trim().isEmpty &&
+                            authState.draftEmail.trim().isNotEmpty) {
+                          _emailController.text = authState.draftEmail;
+                        }
+                        ref
+                            .read(authControllerProvider.notifier)
+                            .clearPendingEmailVerification();
+                      },
+                    )
+                  : Form(
+                      key: _formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -194,25 +241,62 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen> {
                           borderRadius: KickPulseRadiiSpacing.chipBorderRadius,
                           border: Border.all(color: KickPulseColors.accentLive),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
-                              Icons.error_outline_rounded,
-                              color: KickPulseColors.accentLive,
-                              size: 24,
-                            ),
-                            const SizedBox(
-                              width: KickPulseRadiiSpacing.spaceSm,
-                            ),
-                            Expanded(
-                              child: Text(
-                                authState.lastFailure!.message,
-                                style: const TextStyle(
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.error_outline_rounded,
                                   color: KickPulseColors.accentLive,
-                                  fontWeight: FontWeight.w600,
+                                  size: 24,
+                                ),
+                                const SizedBox(
+                                  width: KickPulseRadiiSpacing.spaceSm,
+                                ),
+                                Expanded(
+                                  child: Text(
+                                    authState.lastFailure!.message,
+                                    style: const TextStyle(
+                                      color: KickPulseColors.accentLive,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            if (authState.lastFailure
+                                is EmailNotConfirmedFailure) ...[
+                              const SizedBox(
+                                height: KickPulseRadiiSpacing.spaceXs,
+                              ),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  key: const Key('auth_open_verification_cta'),
+                                  style: TextButton.styleFrom(
+                                    minimumSize: const Size(44, 44),
+                                    foregroundColor:
+                                        KickPulseColors.accentPrimary,
+                                  ),
+                                  onPressed: () {
+                                    final typedEmail =
+                                        _emailController.text.trim();
+                                    final targetEmail = typedEmail.isNotEmpty
+                                        ? typedEmail
+                                        : authState.draftEmail;
+                                    ref
+                                        .read(authControllerProvider.notifier)
+                                        .openPendingEmailVerification(
+                                          email: targetEmail,
+                                          fromLogin: true,
+                                        );
+                                  },
+                                  child: Text(l10n.authEmailNotConfirmedCta),
                                 ),
                               ),
-                            ),
+                            ],
                           ],
                         ),
                       ),

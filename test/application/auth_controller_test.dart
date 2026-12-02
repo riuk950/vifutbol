@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:clock/clock.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -450,6 +451,283 @@ void main() {
           verify(
             () => mockRepository.deleteAccount(userId: testAccount.id),
           ).called(1);
+        },
+      );
+    });
+
+    group('HU 31.2 - Email verification, resend cooldown & hybrid confirmation', () {
+      test(
+        'register enters pending verification with 60s cooldown when EmailVerificationRequiredFailure is thrown',
+        () async {
+          final fixedNow = DateTime.utc(2026, 12, 2, 12, 0, 0);
+          await withClock(Clock.fixed(fixedNow), () async {
+            when(
+              () => mockRepository.registerAccount(
+                fullName: 'Diego Armando',
+                email: 'diego@vifutbol.com',
+                password: 'Password123!',
+              ),
+            ).thenThrow(const EmailVerificationRequiredFailure());
+
+            controller = AuthController(
+              authRepository: mockRepository,
+              authenticateUserUseCase: authenticateUserUseCase,
+            );
+            addTearDown(controller.dispose);
+            await Future<void>.delayed(Duration.zero);
+
+            final success = await controller.register(
+              fullName: 'Diego Armando',
+              email: 'DIEGO@VIFUTBOL.COM',
+              password: 'Password123!',
+            );
+
+            expect(success, isFalse);
+            expect(controller.state.status, AuthStatus.unauthenticated);
+            expect(controller.state.isPendingEmailVerification, isTrue);
+            expect(
+              controller.state.pendingVerificationEmail,
+              'diego@vifutbol.com',
+            );
+            expect(controller.state.pendingVerificationFromLogin, isFalse);
+            expect(controller.state.remainingResendCooldownSeconds, 60);
+            expect(controller.state.canResendVerification, isFalse);
+            expect(controller.state.lastFailure, isNull);
+          });
+        },
+      );
+
+      test(
+        'signIn with unverified email preserves draftEmail and does NOT increment failedAttempts',
+        () async {
+          when(
+            () => mockRepository.signInWithEmail(
+              email: 'diego@vifutbol.com',
+              password: 'Password123!',
+            ),
+          ).thenThrow(const EmailNotConfirmedFailure());
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+
+          final success = await controller.signIn(
+            email: '  DIEGO@VIFUTBOL.COM ',
+            password: 'Password123!',
+          );
+
+          expect(success, isFalse);
+          expect(controller.state.failedAttempts, 0);
+          expect(controller.state.isLockedOut, isFalse);
+          expect(controller.state.draftEmail, 'diego@vifutbol.com');
+          expect(controller.state.lastFailure, isA<EmailNotConfirmedFailure>());
+        },
+      );
+
+      test(
+        'openPendingEmailVerification and clearPendingEmailVerification manage pending flow',
+        () async {
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+
+          controller.openPendingEmailVerification(
+            email: '  DIEGO@VIFUTBOL.COM ',
+            fromLogin: true,
+          );
+
+          expect(controller.state.isPendingEmailVerification, isTrue);
+          expect(
+            controller.state.pendingVerificationEmail,
+            'diego@vifutbol.com',
+          );
+          expect(controller.state.pendingVerificationFromLogin, isTrue);
+          expect(controller.state.canResendVerification, isTrue);
+
+          controller.clearPendingEmailVerification();
+
+          expect(controller.state.isPendingEmailVerification, isFalse);
+          expect(controller.state.pendingVerificationEmail, isNull);
+          expect(controller.state.draftEmail, 'diego@vifutbol.com');
+          expect(controller.state.lastFailure, isNull);
+        },
+      );
+
+      test(
+        'resendVerificationEmail enforces single-flight lock and 60s wall-clock cooldown',
+        () async {
+          var currentTime = DateTime.utc(2026, 12, 2, 12, 0, 0);
+          await withClock(Clock(() => currentTime), () async {
+            when(
+              () => mockRepository.resendVerificationEmail(
+                email: 'diego@vifutbol.com',
+              ),
+            ).thenAnswer((_) async {
+              await Future<void>.delayed(const Duration(milliseconds: 30));
+            });
+
+            controller = AuthController(
+              authRepository: mockRepository,
+              authenticateUserUseCase: authenticateUserUseCase,
+            );
+            addTearDown(controller.dispose);
+            await Future<void>.delayed(Duration.zero);
+            controller.openPendingEmailVerification(
+              email: 'diego@vifutbol.com',
+            );
+
+            final first = controller.resendVerificationEmail(
+              email: 'diego@vifutbol.com',
+            );
+            final second = controller.resendVerificationEmail(
+              email: 'diego@vifutbol.com',
+            );
+            final results = await Future.wait([first, second]);
+
+            expect(results, [true, false]);
+            verify(
+              () => mockRepository.resendVerificationEmail(
+                email: 'diego@vifutbol.com',
+              ),
+            ).called(1);
+            expect(controller.state.resendSuccessNotice, isTrue);
+            expect(controller.state.remainingResendCooldownSeconds, 60);
+            expect(controller.state.canResendVerification, isFalse);
+
+            // Simulate backgrounding for 30s and returning to foreground.
+            currentTime = currentTime.add(const Duration(seconds: 30));
+            controller.syncResendCooldown();
+            expect(controller.state.remainingResendCooldownSeconds, 30);
+            expect(controller.state.canResendVerification, isFalse);
+
+            // Simulate completing 61s total elapsed.
+            currentTime = currentTime.add(const Duration(seconds: 31));
+            controller.syncResendCooldown();
+            expect(controller.state.remainingResendCooldownSeconds, 0);
+            expect(controller.state.canResendVerification, isTrue);
+          });
+        },
+      );
+
+      test(
+        'offline failure during resend does NOT start a false 60s cooldown',
+        () async {
+          when(
+            () => mockRepository.resendVerificationEmail(
+              email: 'diego@vifutbol.com',
+            ),
+          ).thenThrow(
+            const OfflineAuthOperationFailure(
+              'No hay conexión a internet para reenviar el correo de verificación.',
+            ),
+          );
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+          controller.openPendingEmailVerification(email: 'diego@vifutbol.com');
+
+          final result = await controller.resendVerificationEmail(
+            email: 'diego@vifutbol.com',
+          );
+
+          expect(result, isFalse);
+          expect(controller.state.remainingResendCooldownSeconds, 0);
+          expect(controller.state.canResendVerification, isTrue);
+          expect(controller.state.resendSuccessNotice, isFalse);
+          expect(
+            controller.state.lastFailure,
+            isA<OfflineAuthOperationFailure>(),
+          );
+        },
+      );
+
+      test(
+        'verifyEmailCode validates 6 digits locally and completes session hydration on success',
+        () async {
+          when(
+            () => mockRepository.verifyEmailOtp(
+              email: 'diego@vifutbol.com',
+              code: '123456',
+            ),
+          ).thenAnswer((_) async => testSession);
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+          controller.openPendingEmailVerification(email: 'diego@vifutbol.com');
+
+          final invalidResult = await controller.verifyEmailCode(
+            email: 'diego@vifutbol.com',
+            code: '123',
+          );
+          expect(invalidResult, isFalse);
+          expect(controller.state.lastFailure, isA<InvalidCredentialsFailure>());
+          verifyNever(
+            () => mockRepository.verifyEmailOtp(
+              email: any(named: 'email'),
+              code: any(named: 'code'),
+            ),
+          );
+
+          final validResult = await controller.verifyEmailCode(
+            email: 'diego@vifutbol.com',
+            code: '123456',
+          );
+          expect(validResult, isTrue);
+          expect(controller.state.status, AuthStatus.needsOnboarding);
+          expect(controller.state.session, equals(testSession));
+          expect(controller.state.isPendingEmailVerification, isFalse);
+          expect(controller.state.remainingResendCooldownSeconds, 0);
+        },
+      );
+
+      test(
+        'remote deep-link session clears pending state and ignores duplicate identical sessions',
+        () async {
+          final sessionStream = StreamController<AuthSession?>();
+          when(
+            () => mockRepository.onSessionStateChanged,
+          ).thenAnswer((_) => sessionStream.stream);
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          await Future<void>.delayed(Duration.zero);
+          controller.openPendingEmailVerification(email: 'diego@vifutbol.com');
+
+          var notifications = 0;
+          final removeListener = controller.addListener((_) {
+            notifications++;
+          }, fireImmediately: false);
+
+          sessionStream.add(testSession);
+          await Future<void>.delayed(Duration.zero);
+          expect(controller.state.isPendingEmailVerification, isFalse);
+          expect(controller.state.status, AuthStatus.needsOnboarding);
+          expect(notifications, 1);
+
+          // Duplicate identical emission should be ignored idempotently.
+          sessionStream.add(testSession);
+          await Future<void>.delayed(Duration.zero);
+          expect(notifications, 1);
+
+          removeListener();
+          controller.dispose();
+          await sessionStream.close();
         },
       );
     });

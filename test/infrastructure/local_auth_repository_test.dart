@@ -230,5 +230,49 @@ void main() {
         }
       },
     );
+
+    group('HU 31.2 - resendVerificationEmail & verifyEmailOtp', () {
+      test('resendVerificationEmail succeeds online and rejects offline', () async {
+        when(
+          () => mockConnectivity.checkConnectivity(),
+        ).thenAnswer((_) async => NetworkConnectionStatus.connected);
+
+        await devRepo.resendVerificationEmail(email: 'pendiente@vifutbol.com');
+
+        when(
+          () => mockConnectivity.checkConnectivity(),
+        ).thenAnswer((_) async => NetworkConnectionStatus.disconnected);
+
+        await expectLater(
+          () => devRepo.resendVerificationEmail(
+            email: 'pendiente@vifutbol.com',
+          ),
+          throwsA(isA<OfflineAuthOperationFailure>()),
+        );
+      });
+
+      test('verifyEmailOtp validates 6-digit code and persists hydrated session', () async {
+        when(
+          () => mockConnectivity.checkConnectivity(),
+        ).thenAnswer((_) async => NetworkConnectionStatus.connected);
+
+        await expectLater(
+          () => devRepo.verifyEmailOtp(
+            email: 'pendiente@vifutbol.com',
+            code: '123',
+          ),
+          throwsA(isA<InvalidCredentialsFailure>()),
+        );
+
+        final session = await devRepo.verifyEmailOtp(
+          email: '  PENDIENTE@VIFUTBOL.COM ',
+          code: '654321',
+        );
+
+        expect(session.user.email, 'pendiente@vifutbol.com');
+        expect(session.user.onboardingCompleted, isFalse);
+        expect(inMemoryStore['auth_session'], isNotNull);
+      });
+    });
   });
 }

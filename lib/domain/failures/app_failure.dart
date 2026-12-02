@@ -83,6 +83,17 @@ class EmailVerificationRequiredFailure extends AppFailure {
   ]);
 }
 
+/// Emitted when signing in with an account whose email address has not been
+/// confirmed yet. Subtype of [EmailVerificationRequiredFailure] for backward
+/// compatibility with existing callers/tests.
+class EmailNotConfirmedFailure extends EmailVerificationRequiredFailure {
+  const EmailNotConfirmedFailure([
+    super.message =
+        'Tu correo aún no ha sido confirmado. Revisa tu bandeja de entrada o solicita un nuevo correo de verificación.',
+    super.cause,
+  ]);
+}
+
 /// Emitted when venue or pitch data validation fails.
 class InvalidVenueDataFailure extends AppFailure {
   const InvalidVenueDataFailure([

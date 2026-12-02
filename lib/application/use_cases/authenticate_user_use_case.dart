@@ -11,10 +11,16 @@ class AuthenticateUserUseCase {
   static final RegExp _emailRegExp = RegExp(
     r'^[a-zA-Z0-9.!#$%&’*+/=?^_`{|}~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+$',
   );
+  static final RegExp _verificationCodeRegExp = RegExp(r'^\d{6}$');
 
   /// Validates format of email string.
   bool isValidEmail(String email) {
     return _emailRegExp.hasMatch(email.trim());
+  }
+
+  /// Validates 6-digit numeric email verification OTP code.
+  static bool isValidVerificationCode(String code) {
+    return _verificationCodeRegExp.hasMatch(code.trim());
   }
 
   /// Validates password meets security minimum length (8 characters).
@@ -85,5 +91,39 @@ class AuthenticateUserUseCase {
   /// Initiates guest fan access, operating offline without credentials.
   Future<AuthSession> continueAsGuestFan() async {
     return _authRepository.continueAsGuestFan();
+  }
+
+  /// Re-dispatches the email verification message for a pending account.
+  Future<void> resendVerificationEmail({required String email}) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    if (!isValidEmail(normalizedEmail)) {
+      throw const InvalidCredentialsFailure(
+        'El formato del correo electrónico no es válido.',
+      );
+    }
+    return _authRepository.resendVerificationEmail(email: normalizedEmail);
+  }
+
+  /// Verifies a pending account using the 6-digit numeric OTP code sent by email.
+  Future<AuthSession> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    final normalizedEmail = email.trim().toLowerCase();
+    final cleanCode = code.trim();
+    if (!isValidEmail(normalizedEmail)) {
+      throw const InvalidCredentialsFailure(
+        'El formato del correo electrónico no es válido.',
+      );
+    }
+    if (!isValidVerificationCode(cleanCode)) {
+      throw const InvalidCredentialsFailure(
+        'Ingresa el código numérico de 6 dígitos enviado a tu correo.',
+      );
+    }
+    return _authRepository.verifyEmailOtp(
+      email: normalizedEmail,
+      code: cleanCode,
+    );
   }
 }

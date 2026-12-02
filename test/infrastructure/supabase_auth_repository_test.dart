@@ -416,6 +416,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Valeria Quintero',
               'target_schema': 'vifutboldev',
@@ -450,6 +451,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Valeria Quintero',
               'target_schema': 'vifutboldev',
@@ -469,6 +471,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Lucia Prod',
               'target_schema': 'vifutbolprod',
@@ -493,6 +496,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Lucia Prod',
               'target_schema': 'vifutbolprod',
@@ -510,6 +514,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Usuario Pendiente',
               'target_schema': 'vifutboldev',
@@ -721,6 +726,7 @@ void main() {
           () => mockAuth.signUp(
             email: email,
             password: 'Password123!',
+            emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
             data: const {
               'full_name': 'Diego',
               'target_schema': 'vifutboldev',
@@ -760,7 +766,12 @@ void main() {
         );
         await expectLater(
           () => repo.signInWithEmail(email: email, password: 'Password123!'),
-          throwsA(isA<EmailVerificationRequiredFailure>()),
+          throwsA(
+            allOf(
+              isA<EmailNotConfirmedFailure>(),
+              isA<EmailVerificationRequiredFailure>(),
+            ),
+          ),
         );
 
         when(
@@ -941,6 +952,157 @@ void main() {
           verifyNever(() => mockAuth.signOut());
           verifyNever(() => mockStorage.clearNamespace());
           expect(inMemoryStore['auth_session'], encodedSession);
+        },
+      );
+    });
+
+    group('HU 31.2 - resendVerificationEmail, verifyEmailOtp & signedIn deep-link', () {
+      test(
+        'resendVerificationEmail normalizes email and passes vifutbol://auth-callback',
+        () async {
+          when(
+            () => mockAuth.resend(
+              type: OtpType.signup,
+              email: email,
+              emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
+            ),
+          ).thenAnswer((_) async => ResendResponse());
+
+          final repo = buildRepository();
+          await repo.resendVerificationEmail(email: '  DIEGO@VIFUTBOL.COM ');
+
+          verify(
+            () => mockAuth.resend(
+              type: OtpType.signup,
+              email: email,
+              emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
+            ),
+          ).called(1);
+        },
+      );
+
+      test(
+        'resendVerificationEmail maps offline & rate limit errors cleanly',
+        () async {
+          when(
+            () => mockConnectivity.checkConnectivity(),
+          ).thenAnswer((_) async => NetworkConnectionStatus.disconnected);
+          final repo = buildRepository();
+
+          await expectLater(
+            () => repo.resendVerificationEmail(email: email),
+            throwsA(isA<OfflineAuthOperationFailure>()),
+          );
+
+          when(
+            () => mockConnectivity.checkConnectivity(),
+          ).thenAnswer((_) async => NetworkConnectionStatus.connected);
+          when(
+            () => mockAuth.resend(
+              type: OtpType.signup,
+              email: email,
+              emailRedirectTo: SupabaseAuthRepository.authRedirectUrl,
+            ),
+          ).thenThrow(
+            const AuthException(
+              'Email rate limit exceeded',
+              statusCode: '429',
+              code: 'over_email_send_rate_limit',
+            ),
+          );
+
+          await expectLater(
+            () => repo.resendVerificationEmail(email: email),
+            throwsA(isA<AuthRateLimitFailure>()),
+          );
+        },
+      );
+
+      test(
+        'verifyEmailOtp verifies 6-digit token, hydrates profile and caches session',
+        () async {
+          final session = buildSession();
+          when(
+            () => mockAuth.verifyOTP(
+              type: OtpType.signup,
+              email: email,
+              token: '654321',
+            ),
+          ).thenAnswer(
+            (_) async => AuthResponse(session: session, user: session.user),
+          );
+          when(
+            () => mockProfileDataSource.fetchByAuthUserId(uid),
+          ).thenAnswer((_) async => buildRow(onboardingCompleted: false));
+
+          final repo = buildRepository();
+          final result = await repo.verifyEmailOtp(
+            email: '  DIEGO@VIFUTBOL.COM ',
+            code: ' 654321 ',
+          );
+
+          expect(result.sessionId, 'supa-$uid');
+          expect(result.user.email, email);
+          expect(inMemoryStore['auth_session'], isNotNull);
+        },
+      );
+
+      test(
+        'verifyEmailOtp maps invalid/expired token and offline state to typed Spanish failures',
+        () async {
+          when(
+            () => mockAuth.verifyOTP(
+              type: OtpType.signup,
+              email: email,
+              token: '000000',
+            ),
+          ).thenThrow(
+            const AuthException('Token has expired', code: 'otp_expired'),
+          );
+
+          final repo = buildRepository();
+          await expectLater(
+            () => repo.verifyEmailOtp(email: email, code: '000000'),
+            throwsA(
+              isA<InvalidCredentialsFailure>().having(
+                (f) => f.message,
+                'message',
+                contains('inválido o ya expiró'),
+              ),
+            ),
+          );
+
+          when(
+            () => mockConnectivity.checkConnectivity(),
+          ).thenAnswer((_) async => NetworkConnectionStatus.disconnected);
+          await expectLater(
+            () => repo.verifyEmailOtp(email: email, code: '123456'),
+            throwsA(isA<OfflineAuthOperationFailure>()),
+          );
+        },
+      );
+
+      test(
+        'onSessionStateChanged emits hydrated AuthSession on AuthChangeEvent.signedIn (deep link)',
+        () async {
+          final signedInSession = buildSession();
+          when(() => mockProfileDataSource.fetchByAuthUserId(uid)).thenAnswer(
+            (_) async => buildRow(onboardingCompleted: false),
+          );
+
+          final repo = buildRepository();
+          final emitted = <AuthSession?>[];
+          final sub = repo.onSessionStateChanged.listen(emitted.add);
+          addTearDown(sub.cancel);
+
+          authStateController.add(
+            AuthState(AuthChangeEvent.signedIn, signedInSession),
+          );
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+
+          expect(emitted.length, 1);
+          expect(emitted.first?.sessionId, 'supa-$uid');
+          expect(inMemoryStore['auth_session'], isNotNull);
         },
       );
     });

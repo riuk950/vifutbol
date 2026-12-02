@@ -5891,5 +5891,67 @@
   "fanProfileUnsavedDiscard": "Salir sin guardar",
   "@fanProfileUnsavedDiscard": {
     "description": "Opción para salir descartando los cambios no guardados"
+  },
+  "authPendingVerificationTitle": "Revisa tu correo",
+  "@authPendingVerificationTitle": {
+    "description": "Título de la vista de verificación pendiente de correo"
+  },
+  "authPendingVerificationSubtitle": "Enviamos un enlace y un código de 6 dígitos a {email} para confirmar tu cuenta.",
+  "@authPendingVerificationSubtitle": {
+    "description": "Subtítulo que indica el correo destinatario para la verificación híbrida",
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "authPendingVerificationSpamHint": "Si no lo ves en unos minutos, revisa tu carpeta de spam o correo no deseado.",
+  "@authPendingVerificationSpamHint": {
+    "description": "Sugerencia de revisar bandeja de spam o correo no deseado"
+  },
+  "authPendingVerificationCodeLabel": "Código de verificación",
+  "@authPendingVerificationCodeLabel": {
+    "description": "Etiqueta del campo de código numérico de 6 dígitos"
+  },
+  "authPendingVerificationCodeHint": "123456",
+  "@authPendingVerificationCodeHint": {
+    "description": "Pista del campo de código de 6 dígitos"
+  },
+  "authPendingVerificationCodeAction": "Verificar código",
+  "@authPendingVerificationCodeAction": {
+    "description": "Botón para confirmar la cuenta usando el código de 6 dígitos"
+  },
+  "authPendingVerificationCodeInvalidError": "Ingresa el código numérico de 6 dígitos enviado a tu correo.",
+  "@authPendingVerificationCodeInvalidError": {
+    "description": "Error de validación local cuando el código ingresado no tiene 6 dígitos"
+  },
+  "authPendingVerificationResendAction": "Reenviar correo de verificación",
+  "@authPendingVerificationResendAction": {
+    "description": "Botón para reenviar el correo de verificación"
+  },
+  "authPendingVerificationResendCooldown": "Reenviar en {seconds} s",
+  "@authPendingVerificationResendCooldown": {
+    "description": "Texto del botón de reenvío mientras corre el enfriamiento de 60 segundos",
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "authPendingVerificationResendSuccess": "Te enviamos un nuevo correo de verificación. Revisa tu bandeja de entrada.",
+  "@authPendingVerificationResendSuccess": {
+    "description": "Aviso en línea tras reenviar exitosamente el correo de verificación"
+  },
+  "authPendingVerificationBackAction": "Usar otro correo o iniciar sesión",
+  "@authPendingVerificationBackAction": {
+    "description": "Botón para volver al formulario principal de autenticación y corregir el correo o iniciar sesión"
+  },
+  "authEmailNotConfirmedCta": "Verificar correo o reenviar",
+  "@authEmailNotConfirmedCta": {
+    "description": "Botón de acción en el error de inicio de sesión cuando el correo aún no ha sido confirmado"
+  },
+  "authEmailVerifiedSuccess": "¡Correo verificado! Bienvenido a ViFutbol.",
+  "@authEmailVerifiedSuccess": {
+    "description": "Mensaje de confirmación tras verificar el correo electrónico"
   }
 }

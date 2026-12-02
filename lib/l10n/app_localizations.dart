@@ -8103,6 +8103,84 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Salir sin guardar'**
   String get fanProfileUnsavedDiscard;
+
+  /// Título de la vista de verificación pendiente de correo
+  ///
+  /// In es, this message translates to:
+  /// **'Revisa tu correo'**
+  String get authPendingVerificationTitle;
+
+  /// Subtítulo que indica el correo destinatario para la verificación híbrida
+  ///
+  /// In es, this message translates to:
+  /// **'Enviamos un enlace y un código de 6 dígitos a {email} para confirmar tu cuenta.'**
+  String authPendingVerificationSubtitle(String email);
+
+  /// Sugerencia de revisar bandeja de spam o correo no deseado
+  ///
+  /// In es, this message translates to:
+  /// **'Si no lo ves en unos minutos, revisa tu carpeta de spam o correo no deseado.'**
+  String get authPendingVerificationSpamHint;
+
+  /// Etiqueta del campo de código numérico de 6 dígitos
+  ///
+  /// In es, this message translates to:
+  /// **'Código de verificación'**
+  String get authPendingVerificationCodeLabel;
+
+  /// Pista del campo de código de 6 dígitos
+  ///
+  /// In es, this message translates to:
+  /// **'123456'**
+  String get authPendingVerificationCodeHint;
+
+  /// Botón para confirmar la cuenta usando el código de 6 dígitos
+  ///
+  /// In es, this message translates to:
+  /// **'Verificar código'**
+  String get authPendingVerificationCodeAction;
+
+  /// Error de validación local cuando el código ingresado no tiene 6 dígitos
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresa el código numérico de 6 dígitos enviado a tu correo.'**
+  String get authPendingVerificationCodeInvalidError;
+
+  /// Botón para reenviar el correo de verificación
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar correo de verificación'**
+  String get authPendingVerificationResendAction;
+
+  /// Texto del botón de reenvío mientras corre el enfriamiento de 60 segundos
+  ///
+  /// In es, this message translates to:
+  /// **'Reenviar en {seconds} s'**
+  String authPendingVerificationResendCooldown(int seconds);
+
+  /// Aviso en línea tras reenviar exitosamente el correo de verificación
+  ///
+  /// In es, this message translates to:
+  /// **'Te enviamos un nuevo correo de verificación. Revisa tu bandeja de entrada.'**
+  String get authPendingVerificationResendSuccess;
+
+  /// Botón para volver al formulario principal de autenticación y corregir el correo o iniciar sesión
+  ///
+  /// In es, this message translates to:
+  /// **'Usar otro correo o iniciar sesión'**
+  String get authPendingVerificationBackAction;
+
+  /// Botón de acción en el error de inicio de sesión cuando el correo aún no ha sido confirmado
+  ///
+  /// In es, this message translates to:
+  /// **'Verificar correo o reenviar'**
+  String get authEmailNotConfirmedCta;
+
+  /// Mensaje de confirmación tras verificar el correo electrónico
+  ///
+  /// In es, this message translates to:
+  /// **'¡Correo verificado! Bienvenido a ViFutbol.'**
+  String get authEmailVerifiedSuccess;
 }
 
 class _AppLocalizationsDelegate

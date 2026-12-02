@@ -4687,4 +4687,53 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get fanProfileUnsavedDiscard => 'Salir sin guardar';
+
+  @override
+  String get authPendingVerificationTitle => 'Revisa tu correo';
+
+  @override
+  String authPendingVerificationSubtitle(String email) {
+    return 'Enviamos un enlace y un código de 6 dígitos a $email para confirmar tu cuenta.';
+  }
+
+  @override
+  String get authPendingVerificationSpamHint =>
+      'Si no lo ves en unos minutos, revisa tu carpeta de spam o correo no deseado.';
+
+  @override
+  String get authPendingVerificationCodeLabel => 'Código de verificación';
+
+  @override
+  String get authPendingVerificationCodeHint => '123456';
+
+  @override
+  String get authPendingVerificationCodeAction => 'Verificar código';
+
+  @override
+  String get authPendingVerificationCodeInvalidError =>
+      'Ingresa el código numérico de 6 dígitos enviado a tu correo.';
+
+  @override
+  String get authPendingVerificationResendAction =>
+      'Reenviar correo de verificación';
+
+  @override
+  String authPendingVerificationResendCooldown(int seconds) {
+    return 'Reenviar en $seconds s';
+  }
+
+  @override
+  String get authPendingVerificationResendSuccess =>
+      'Te enviamos un nuevo correo de verificación. Revisa tu bandeja de entrada.';
+
+  @override
+  String get authPendingVerificationBackAction =>
+      'Usar otro correo o iniciar sesión';
+
+  @override
+  String get authEmailNotConfirmedCta => 'Verificar correo o reenviar';
+
+  @override
+  String get authEmailVerifiedSuccess =>
+      '¡Correo verificado! Bienvenido a ViFutbol.';
 }

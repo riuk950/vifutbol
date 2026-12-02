@@ -26,10 +26,13 @@ class AuthController extends StateNotifier<AuthFlowState> {
     initialize();
   }
 
+  static const Duration resendCooldownDuration = Duration(seconds: 60);
+
   final AuthRepository authRepository;
   final AuthenticateUserUseCase authenticateUserUseCase;
   final DeleteAccountUseCase deleteAccountUseCase;
   Timer? _lockoutTicker;
+  Timer? _resendCooldownTicker;
   StreamSubscription<AuthSession?>? _sessionStateSubscription;
 
   void _subscribeToSessionChanges() {
@@ -47,6 +50,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
     if (!mounted) return;
     if (updatedSession == null) {
       _lockoutTicker?.cancel();
+      _stopResendCooldownTicker();
       state = state.copyWith(
         status: AuthStatus.unauthenticated,
         session: () => null,
@@ -55,18 +59,35 @@ class AuthController extends StateNotifier<AuthFlowState> {
       return;
     }
 
+    final currentSession = state.session;
+    if (!state.isPendingEmailVerification &&
+        currentSession != null &&
+        currentSession.sessionId == updatedSession.sessionId &&
+        currentSession.user == updatedSession.user) {
+      return;
+    }
+
+    _stopResendCooldownTicker();
     state = state.copyWith(
       status: updatedSession.user.onboardingCompleted
           ? AuthStatus.authenticated
           : AuthStatus.needsOnboarding,
       session: () => updatedSession,
       isSubmitting: false,
+      clearPendingVerificationEmail: true,
+      pendingVerificationFromLogin: false,
+      clearResendCooldownUntil: true,
+      isResendingVerification: false,
+      isVerifyingCode: false,
+      resendSuccessNotice: false,
+      lastFailure: () => null,
     );
   }
 
   @override
   void dispose() {
     _lockoutTicker?.cancel();
+    _stopResendCooldownTicker();
     unawaited(_sessionStateSubscription?.cancel());
     super.dispose();
   }
@@ -143,6 +164,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
       );
 
       _lockoutTicker?.cancel();
+      _stopResendCooldownTicker();
       state = state.copyWith(
         status: session.user.onboardingCompleted
             ? AuthStatus.authenticated
@@ -153,8 +175,24 @@ class AuthController extends StateNotifier<AuthFlowState> {
         lockedUntil: () => null,
         draftEmail: '',
         lastFailure: () => null,
+        clearPendingVerificationEmail: true,
+        pendingVerificationFromLogin: false,
+        clearResendCooldownUntil: true,
+        isResendingVerification: false,
+        isVerifyingCode: false,
+        resendSuccessNotice: false,
       );
       return true;
+    } on EmailNotConfirmedFailure catch (e) {
+      // Unverified email login is NOT a wrong password attempt; preserve draftEmail
+      // and do not advance the brute-force lockout counter.
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isSubmitting: false,
+        draftEmail: email.trim().toLowerCase(),
+        lastFailure: () => e,
+      );
+      return false;
     } on InvalidCredentialsFailure catch (e) {
       final newFailures = state.failedAttempts + 1;
       DateTime? lockoutTime;
@@ -213,6 +251,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
         password: password,
       );
 
+      _stopResendCooldownTicker();
       state = state.copyWith(
         status: AuthStatus.needsOnboarding,
         session: () => session,
@@ -222,8 +261,31 @@ class AuthController extends StateNotifier<AuthFlowState> {
         draftFullName: '',
         draftEmail: '',
         lastFailure: () => null,
+        clearPendingVerificationEmail: true,
+        pendingVerificationFromLogin: false,
+        clearResendCooldownUntil: true,
+        isResendingVerification: false,
+        isVerifyingCode: false,
+        resendSuccessNotice: false,
       );
       return true;
+    } on EmailVerificationRequiredFailure {
+      final normalizedEmail = email.trim().toLowerCase();
+      final cooldownUntil = clock.now().add(resendCooldownDuration);
+      state = state.copyWith(
+        status: AuthStatus.unauthenticated,
+        isSubmitting: false,
+        draftEmail: normalizedEmail,
+        lastFailure: () => null,
+        pendingVerificationEmail: normalizedEmail,
+        pendingVerificationFromLogin: false,
+        resendCooldownUntil: cooldownUntil,
+        isResendingVerification: false,
+        isVerifyingCode: false,
+        resendSuccessNotice: false,
+      );
+      _startResendCooldownTicker();
+      return false;
     } on AppFailure catch (e) {
       state = state.copyWith(isSubmitting: false, lastFailure: () => e);
       return false;
@@ -232,6 +294,161 @@ class AuthController extends StateNotifier<AuthFlowState> {
         isSubmitting: false,
         lastFailure: () => const InvalidCredentialsFailure(
           'Error al registrar la cuenta. Intenta de nuevo.',
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// Opens the dedicated pending-email-verification view, preserving cooldown if active.
+  void openPendingEmailVerification({
+    required String email,
+    bool fromLogin = true,
+  }) {
+    final trimmed = email.trim().toLowerCase();
+    final resolvedEmail = trimmed.isNotEmpty
+        ? trimmed
+        : state.draftEmail.trim().toLowerCase();
+    if (resolvedEmail.isEmpty) return;
+
+    state = state.copyWith(
+      pendingVerificationEmail: resolvedEmail,
+      pendingVerificationFromLogin: fromLogin,
+      draftEmail: resolvedEmail,
+      lastFailure: () => null,
+      resendSuccessNotice: false,
+    );
+    if (state.remainingResendCooldownSeconds > 0) {
+      _startResendCooldownTicker();
+    }
+  }
+
+  /// Exits the pending-email-verification view so the user can edit email or sign in.
+  void clearPendingEmailVerification() {
+    _stopResendCooldownTicker();
+    state = state.copyWith(
+      clearPendingVerificationEmail: true,
+      pendingVerificationFromLogin: false,
+      clearResendCooldownUntil: true,
+      isResendingVerification: false,
+      isVerifyingCode: false,
+      resendSuccessNotice: false,
+      lastFailure: () => null,
+    );
+  }
+
+  /// Re-syncs the 60s wall-clock cooldown counter (e.g. on timer tick or app resume).
+  void syncResendCooldown() {
+    if (!mounted) return;
+    if (state.resendCooldownUntil == null) {
+      _stopResendCooldownTicker();
+      return;
+    }
+    if (state.remainingResendCooldownSeconds <= 0) {
+      _stopResendCooldownTicker();
+      state = state.copyWith(clearResendCooldownUntil: true);
+    } else {
+      state = state.copyWith();
+    }
+  }
+
+  /// Re-dispatches the verification email enforcing single-flight and 60s cooldown.
+  Future<bool> resendVerificationEmail({required String email}) async {
+    if (state.isResendingVerification || !state.canResendVerification) {
+      return false;
+    }
+
+    state = state.copyWith(
+      isResendingVerification: true,
+      resendSuccessNotice: false,
+      lastFailure: () => null,
+    );
+
+    try {
+      await authenticateUserUseCase.resendVerificationEmail(email: email);
+      final cooldownUntil = clock.now().add(resendCooldownDuration);
+      if (!mounted) return false;
+      state = state.copyWith(
+        isResendingVerification: false,
+        resendCooldownUntil: cooldownUntil,
+        resendSuccessNotice: true,
+        lastFailure: () => null,
+      );
+      _startResendCooldownTicker();
+      return true;
+    } on AppFailure catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        isResendingVerification: false,
+        resendSuccessNotice: false,
+        lastFailure: () => e,
+      );
+      return false;
+    } catch (_) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        isResendingVerification: false,
+        resendSuccessNotice: false,
+        lastFailure: () => const OfflineAuthOperationFailure(
+          'No se pudo reenviar el correo de verificación. Intenta nuevamente.',
+        ),
+      );
+      return false;
+    }
+  }
+
+  /// Verifies the pending account using the 6-digit numeric code sent by email.
+  Future<bool> verifyEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    if (state.isVerifyingCode) return false;
+
+    state = state.copyWith(
+      isVerifyingCode: true,
+      lastFailure: () => null,
+    );
+
+    try {
+      final session = await authenticateUserUseCase.verifyEmailCode(
+        email: email,
+        code: code,
+      );
+      _lockoutTicker?.cancel();
+      _stopResendCooldownTicker();
+      if (!mounted) return false;
+      state = state.copyWith(
+        status: session.user.onboardingCompleted
+            ? AuthStatus.authenticated
+            : AuthStatus.needsOnboarding,
+        session: () => session,
+        isSubmitting: false,
+        failedAttempts: 0,
+        lockedUntil: () => null,
+        draftFullName: '',
+        draftEmail: '',
+        lastFailure: () => null,
+        clearPendingVerificationEmail: true,
+        pendingVerificationFromLogin: false,
+        clearResendCooldownUntil: true,
+        isResendingVerification: false,
+        isVerifyingCode: false,
+        resendSuccessNotice: false,
+      );
+      return true;
+    } on AppFailure catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        isVerifyingCode: false,
+        lastFailure: () => e,
+      );
+      return false;
+    } catch (_) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        isVerifyingCode: false,
+        lastFailure: () => const InvalidCredentialsFailure(
+          'No se pudo verificar el código. Inténtalo de nuevo.',
         ),
       );
       return false;
@@ -400,6 +617,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
     try {
       await deleteAccountUseCase(user: currentSession.user);
       _lockoutTicker?.cancel();
+      _stopResendCooldownTicker();
       state = const AuthFlowState(
         status: AuthStatus.unauthenticated,
         session: null,
@@ -424,6 +642,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
   /// Logs out the user and clears stored session.
   Future<void> signOut() async {
     _lockoutTicker?.cancel();
+    _stopResendCooldownTicker();
     try {
       await authRepository.signOut();
     } catch (_) {}
@@ -446,5 +665,18 @@ class AuthController extends StateNotifier<AuthFlowState> {
         state = state.copyWith();
       }
     });
+  }
+
+  void _startResendCooldownTicker() {
+    _resendCooldownTicker?.cancel();
+    _resendCooldownTicker = Timer.periodic(
+      const Duration(seconds: 1),
+      (_) => syncResendCooldown(),
+    );
+  }
+
+  void _stopResendCooldownTicker() {
+    _resendCooldownTicker?.cancel();
+    _resendCooldownTicker = null;
   }
 }

@@ -345,6 +345,7 @@ class SupabaseAuthRepository implements AuthRepository {
   final SupabaseUserProfileDataSource _profileDataSource;
 
   static const String _sessionKey = 'auth_session';
+  static const String authRedirectUrl = 'vifutbol://auth-callback';
   static const String officialAuthorizationCode =
       LocalAuthRepository.officialAuthorizationCode;
 
@@ -555,14 +556,24 @@ class SupabaseAuthRepository implements AuthRepository {
       );
     }
     if (code == 'email_not_confirmed' || msg.contains('email not confirmed')) {
-      return const EmailVerificationRequiredFailure(
-        'Debes confirmar tu correo electrónico antes de iniciar sesión.',
+      return const EmailNotConfirmedFailure();
+    }
+    if (code == 'otp_expired' ||
+        msg.contains('token has expired') ||
+        msg.contains('invalid otp') ||
+        (code.contains('otp') && msg.contains('invalid'))) {
+      return const InvalidCredentialsFailure(
+        'El código de verificación es inválido o ya expiró. Solicita un correo nuevo.',
       );
     }
     if (code == 'over_request_rate_limit' ||
+        code == 'over_email_send_rate_limit' ||
         error.statusCode == '429' ||
         msg.contains('rate limit')) {
-      return const AuthRateLimitFailure();
+      return const AuthRateLimitFailure(
+        message:
+            'Has solicitado demasiados correos. Espera unos minutos e inténtalo de nuevo.',
+      );
     }
     return const InvalidCredentialsFailure(
       'No se pudo completar la autenticación. Verifica tus datos.',
@@ -576,6 +587,7 @@ class SupabaseAuthRepository implements AuthRepository {
         case AuthChangeEvent.signedOut:
           await _clearSessionCache();
           yield null;
+        case AuthChangeEvent.signedIn:
         case AuthChangeEvent.tokenRefreshed:
         case AuthChangeEvent.userUpdated:
           final session = authState.session;
@@ -704,6 +716,7 @@ class SupabaseAuthRepository implements AuthRepository {
       final response = await client.auth.signUp(
         email: normalizedEmail,
         password: password,
+        emailRedirectTo: authRedirectUrl,
         data: {'full_name': trimmedName, 'target_schema': schema},
       );
 
@@ -724,6 +737,81 @@ class SupabaseAuthRepository implements AuthRepository {
         error,
         fallbackMessage:
             'No se pudo completar el registro. Intenta nuevamente.',
+      );
+    }
+  }
+
+  @override
+  Future<void> resendVerificationEmail({required String email}) async {
+    await _ensureConnectivity(
+      'No hay conexión a internet para reenviar el correo de verificación.',
+    );
+
+    final normalizedEmail = email.trim().toLowerCase();
+    try {
+      await client.auth.resend(
+        type: OtpType.signup,
+        email: normalizedEmail,
+        emailRedirectTo: authRedirectUrl,
+      );
+    } catch (error) {
+      throw _translateError(
+        error,
+        fallbackMessage:
+            'No se pudo reenviar el correo de verificación. Intenta nuevamente.',
+      );
+    }
+  }
+
+  @override
+  Future<AuthSession> verifyEmailOtp({
+    required String email,
+    required String code,
+  }) async {
+    await _ensureConnectivity(
+      'No hay conexión a internet para verificar el código.',
+    );
+
+    final normalizedEmail = email.trim().toLowerCase();
+    final cleanCode = code.trim();
+    try {
+      final response = await client.auth.verifyOTP(
+        type: OtpType.signup,
+        email: normalizedEmail,
+        token: cleanCode,
+      );
+
+      final session = response.session;
+      if (session == null) {
+        throw const InvalidCredentialsFailure(
+          'El código de verificación es inválido o ya expiró. Solicita un correo nuevo.',
+        );
+      }
+
+      final account = await _ensureProfileForUser(session.user);
+      final authSession = _buildAuthSession(session, account);
+      await _saveSessionToCache(authSession);
+      return authSession;
+    } on AuthException catch (error) {
+      final codeStr = (error.code ?? '').toLowerCase();
+      final msg = error.message.toLowerCase();
+      if (codeStr == 'over_request_rate_limit' ||
+          codeStr == 'over_email_send_rate_limit' ||
+          error.statusCode == '429' ||
+          msg.contains('rate limit')) {
+        throw const AuthRateLimitFailure(
+          message:
+              'Has realizado demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
+        );
+      }
+      throw const InvalidCredentialsFailure(
+        'El código de verificación es inválido o ya expiró. Solicita un correo nuevo.',
+      );
+    } catch (error) {
+      throw _translateError(
+        error,
+        fallbackMessage:
+            'El código de verificación es inválido o ya expiró. Solicita un correo nuevo.',
       );
     }
   }
