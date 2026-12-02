@@ -59,9 +59,9 @@ flutter run
 
 La aplicacion tiene diferentes ambientes para desarrollo y produccion.
 
-*   **Development (Oracle Cloud):** `flutter run --flavor dev --target lib/env/main.dev.dart --dart-define-from-file=.env.dev`
-*   **Production (Supabase Cloud):** `flutter run --flavor prod --target lib/env/main.prod.dart --dart-define-from-file=.env.prod`
-*   **Modo Local / Offline (sin backend remoto):** `flutter run --flavor dev --target lib/env/main.dev.dart` (si se omiten las variables o el servidor no es alcanzable, la app conmuta automáticamente a almacenamiento local con Hive sin bloquear la experiencia de usuario).
+*   **Development (Oracle Cloud):** `flutter run --flavor dev --target lib/main_dev.dart --dart-define-from-file=.env.dev`
+*   **Production (Oracle Cloud PROD Schema):** `flutter run --flavor prod --target lib/main_prod.dart --dart-define-from-file=.env.prod`
+*   **Modo Local / Offline (sin backend remoto):** `flutter run --flavor dev --target lib/main_dev.dart` (si se omiten las variables o el servidor no es alcanzable, la app conmuta automáticamente a almacenamiento local con Hive sin bloquear la experiencia de usuario).
 
 ### ⚙️ Configuración de Variables de Entorno (Supabase)
 
@@ -82,7 +82,7 @@ El suministro de credenciales se gestiona de forma aislada por entorno utilizand
    ```
    Configura las credenciales de tu proyecto de producción (`https://<project-ref>.supabase.co`) y ejecuta:
    ```bash
-   flutter run --flavor prod --target lib/env/main.prod.dart --dart-define-from-file=.env.prod
+   flutter run --flavor prod --target lib/main_prod.dart --dart-define-from-file=.env.prod
    ```
 
 ---
@@ -124,12 +124,12 @@ open coverage/html/index.html
 
 ---
 
-## 🚀 CI/CD, Firmado Android y Firebase App Distribution (DEV / PROD)
+## 🚀 CI/CD, Firmado Android y Distribución (DEV / PROD)
 
-El repositorio cuenta con pipelines automatizados en GitHub Actions que ejecutan `flutter analyze` y `flutter test` como puerta de calidad obligatoria antes de compilar y distribuir APKs firmados:
+El repositorio cuenta con pipelines automatizados en GitHub Actions que ejecutan `flutter analyze` y `flutter test` como puerta de calidad obligatoria antes de compilar y distribuir paquetes firmados:
 
-- **DEV (`develop`)**: `.github/workflows/ci-cd-dev.yml` → Compila `--flavor dev -t lib/main_dev.dart` (`com.vifutbol.vifutbol.dev`, etiqueta `vifutbol DEV`, banner DEV visible) y distribuye al grupo `testers-dev`.
-- **PROD (`main`)**: `.github/workflows/ci-cd-prod.yml` → Compila `--flavor prod -t lib/main_prod.dart` (`com.vifutbol.vifutbol`, etiqueta `vifutbol`, sin banner DEV) y distribuye al grupo `testers-prod`.
+- **DEV (`develop`)**: `.github/workflows/ci-cd-dev.yml` → Compila `--flavor dev -t lib/main_dev.dart` (`com.vifutbol.vifutbol.dev`, etiqueta `vifutbol DEV`, banner DEV visible) y distribuye APK al grupo `testers-dev`.
+- **PROD (`main`)**: `.github/workflows/ci-cd-prod.yml` → Ejecuta preflight rápido de secretos, puerta de calidad sin credenciales, compilación firmada dual (**APK + App Bundle `.aab`**) con `--flavor prod -t lib/main_prod.dart` (`com.vifutbol.vifutbol`, esquema `vifutbolprod`, versionado monotónico) y distribuye por defecto a Firebase App Distribution (`testers-prod`), o a **Google Play Console** (`internal`, `alpha`, `beta`, `production`) / ambos canales mediante `workflow_dispatch`. Consulta la guía completa en [`docs/CI_CD_PRODUCTION.md`](docs/CI_CD_PRODUCTION.md).
 
 ### 1. Generar el Keystore de Release y convertirlo a Base64
 
@@ -163,7 +163,8 @@ base64 -w 0 upload-keystore.jks
 | Categoría | Nombre del Secret | Propósito |
 |---|---|---|
 | **Entorno DEV** | `ENV_DEV_FILE` | Contenido completo multilínea de `.env.dev` |
-| **Entorno PROD** | `ENV_PROD_FILE` | Contenido completo multilínea de `.env.prod` |
+| **Entorno PROD** | `ENV_PROD_FILE` | Contenido completo multilínea de `.env.prod` (`SUPABASE_SCHEMA=vifutbolprod`, `GOOGLE_WEB_CLIENT_ID`) |
+| **Firebase PROD** | `GOOGLE_SERVICES_JSON_PROD` | JSON completo de `google-services.json` PROD con huellas SHA-1/SHA-256 de release para `com.vifutbol.vifutbol` |
 | **Firma Android** | `ANDROID_KEYSTORE_BASE64` | Keystore `.jks` codificado en Base64 (sin saltos de línea) |
 | **Firma Android** | `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore (`storePassword`) |
 | **Firma Android** | `ANDROID_KEY_PASSWORD` | Contraseña del alias (`keyPassword`) |
@@ -171,3 +172,4 @@ base64 -w 0 upload-keystore.jks
 | **Firebase** | `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON completo de la Service Account con rol App Distribution Admin |
 | **Firebase** | `FIREBASE_APP_ID_DEV` | App ID de Android DEV (`com.vifutbol.vifutbol.dev`) |
 | **Firebase** | `FIREBASE_APP_ID_PROD` | App ID de Android PROD (`com.vifutbol.vifutbol`) |
+| **Play Console** | `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` | JSON de Service Account de Google Play Console (opcional hasta usar `play_console`/`both` en `workflow_dispatch`) |

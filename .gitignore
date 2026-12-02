@@ -55,3 +55,7 @@ android/key.properties
 *.jks
 *.keystore
 
+# Flavor-specific Firebase configurations (ephemeral / local only)
+android/app/src/prod/google-services.json
+android/app/src/dev/google-services.json
+
