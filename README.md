@@ -59,8 +59,31 @@ flutter run
 
 La aplicacion tiene diferentes ambientes para desarrollo y produccion.
 
-*   **Development:** `flutter run --flavor dev --target lib/env/main.dev.dart`
-*   **Production:** `flutter run --flavor prod --target lib/env/main.prod.dart`
+*   **Development (Oracle Cloud):** `flutter run --flavor dev --target lib/main_dev.dart --dart-define-from-file=.env.dev`
+*   **Production (Oracle Cloud PROD Schema):** `flutter run --flavor prod --target lib/main_prod.dart --dart-define-from-file=.env.prod`
+*   **Modo Local / Offline (sin backend remoto):** `flutter run --flavor dev --target lib/main_dev.dart` (si se omiten las variables o el servidor no es alcanzable, la app conmuta automáticamente a almacenamiento local con Hive sin bloquear la experiencia de usuario).
+
+### ⚙️ Configuración de Variables de Entorno (Supabase)
+
+El suministro de credenciales se gestiona de forma aislada por entorno utilizando archivos `.env.dev` y `.env.prod` (ignorados por git):
+
+1. **Desarrollo (Servidor Oracle Cloud Self-Hosted):**
+   ```bash
+   cp .env.dev.example .env.dev
+   ```
+   Configura las variables correspondientes al host de desarrollo (`https://supabase.artbusinesstechnology.com`) y ejecuta:
+   ```bash
+   flutter run --flavor dev --target lib/env/main.dev.dart --dart-define-from-file=.env.dev
+   ```
+
+2. **Producción (Servidor Oficial Supabase Cloud):**
+   ```bash
+   cp .env.prod.example .env.prod
+   ```
+   Configura las credenciales de tu proyecto de producción (`https://<project-ref>.supabase.co`) y ejecuta:
+   ```bash
+   flutter run --flavor prod --target lib/main_prod.dart --dart-define-from-file=.env.prod
+   ```
 
 ---
 
@@ -97,3 +120,56 @@ open coverage/html/index.html
 ## 🎨 Diseño
 
 - Basate en DESING.md en la raiz del proyecto.
+
+
+---
+
+## 🚀 CI/CD, Firmado Android y Distribución (DEV / PROD)
+
+El repositorio cuenta con pipelines automatizados en GitHub Actions que ejecutan `flutter analyze` y `flutter test` como puerta de calidad obligatoria antes de compilar y distribuir paquetes firmados:
+
+- **DEV (`develop`)**: `.github/workflows/ci-cd-dev.yml` → Compila `--flavor dev -t lib/main_dev.dart` (`com.vifutbol.vifutbol.dev`, etiqueta `vifutbol DEV`, banner DEV visible) y distribuye APK al grupo `testers-dev`.
+- **PROD (`main`)**: `.github/workflows/ci-cd-prod.yml` → Ejecuta preflight rápido de secretos, puerta de calidad sin credenciales, compilación firmada dual (**APK + App Bundle `.aab`**) con `--flavor prod -t lib/main_prod.dart` (`com.vifutbol.vifutbol`, esquema `vifutbolprod`, versionado monotónico) y distribuye por defecto a Firebase App Distribution (`testers-prod`), o a **Google Play Console** (`internal`, `alpha`, `beta`, `production`) / ambos canales mediante `workflow_dispatch`. Consulta la guía completa en [`docs/CI_CD_PRODUCTION.md`](docs/CI_CD_PRODUCTION.md).
+
+### 1. Generar el Keystore de Release y convertirlo a Base64
+
+```bash
+keytool -genkey -v -keystore upload-keystore.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+```
+
+Convierte el archivo `.jks` a una sola línea Base64 para guardarlo como secreto:
+
+```bash
+# macOS
+base64 -i upload-keystore.jks | tr -d '\n' | pbcopy
+
+# Linux
+base64 -w 0 upload-keystore.jks
+```
+
+> ⚠️ Nunca subas `*.jks`, `*.keystore`, `android/key.properties`, `.env.dev` ni `.env.prod` a Git (están bloqueados en `.gitignore`).
+
+### 2. Configurar Firebase App Distribution
+
+1. En **Firebase Console**, registra **dos apps Android** para permitir instalación en paralelo en el mismo dispositivo:
+   - **DEV**: package name `com.vifutbol.vifutbol.dev` → copia su **App ID** en `FIREBASE_APP_ID_DEV`.
+   - **PROD**: package name `com.vifutbol.vifutbol` → copia su **App ID** en `FIREBASE_APP_ID_PROD`.
+2. En **App Distribution → Testers & Groups**, crea los grupos `testers-dev` y `testers-prod`.
+3. En **Google Cloud IAM / Firebase**, crea una Service Account con rol **Firebase App Distribution Admin**, descarga su clave JSON y guárdala en `FIREBASE_SERVICE_ACCOUNT_JSON`.
+
+### 3. GitHub Secrets requeridos (`Settings → Secrets and variables → Actions`)
+
+| Categoría | Nombre del Secret | Propósito |
+|---|---|---|
+| **Entorno DEV** | `ENV_DEV_FILE` | Contenido completo multilínea de `.env.dev` |
+| **Entorno PROD** | `ENV_PROD_FILE` | Contenido completo multilínea de `.env.prod` (`SUPABASE_SCHEMA=vifutbolprod`, `GOOGLE_WEB_CLIENT_ID`) |
+| **Firebase PROD** | `GOOGLE_SERVICES_JSON_PROD` | JSON completo de `google-services.json` PROD con huellas SHA-1/SHA-256 de release para `com.vifutbol.vifutbol` |
+| **Firma Android** | `ANDROID_KEYSTORE_BASE64` | Keystore `.jks` codificado en Base64 (sin saltos de línea) |
+| **Firma Android** | `ANDROID_KEYSTORE_PASSWORD` | Contraseña del keystore (`storePassword`) |
+| **Firma Android** | `ANDROID_KEY_PASSWORD` | Contraseña del alias (`keyPassword`) |
+| **Firma Android** | `ANDROID_KEY_ALIAS` | Alias de la llave (ej. `upload`) |
+| **Firebase** | `FIREBASE_SERVICE_ACCOUNT_JSON` | JSON completo de la Service Account con rol App Distribution Admin |
+| **Firebase** | `FIREBASE_APP_ID_DEV` | App ID de Android DEV (`com.vifutbol.vifutbol.dev`) |
+| **Firebase** | `FIREBASE_APP_ID_PROD` | App ID de Android PROD (`com.vifutbol.vifutbol`) |
+| **Play Console** | `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` | JSON de Service Account de Google Play Console (opcional hasta usar `play_console`/`both` en `workflow_dispatch`) |

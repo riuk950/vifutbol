@@ -1,0 +1,463 @@
+name: CI/CD PROD - Android Release (APK & AAB) & Distribution
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      distribution_channel:
+        description: 'Target distribution channel after signed PROD APK + AAB build'
+        required: true
+        default: 'firebase'
+        type: choice
+        options:
+          - firebase
+          - play_console
+          - both
+          - none
+      play_track:
+        description: 'Google Play Console track (used when distribution_channel is play_console or both)'
+        required: true
+        default: 'internal'
+        type: choice
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      firebase_groups:
+        description: 'Firebase App Distribution tester group(s), comma-separated'
+        required: false
+        default: 'testers-prod'
+        type: string
+
+concurrency:
+  group: ci-cd-prod-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  preflight-secrets:
+    name: Preflight PROD Secrets & Channel Resolution
+    runs-on: ubuntu-latest
+    outputs:
+      distribution_channel: ${{ steps.resolve.outputs.distribution_channel }}
+      play_track: ${{ steps.resolve.outputs.play_track }}
+      firebase_groups: ${{ steps.resolve.outputs.firebase_groups }}
+      distribute_firebase: ${{ steps.resolve.outputs.distribute_firebase }}
+      distribute_play: ${{ steps.resolve.outputs.distribute_play }}
+
+    steps:
+      - name: Resolve target channel and validate required PROD secrets
+        id: resolve
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_CHANNEL: ${{ inputs.distribution_channel }}
+          INPUT_TRACK: ${{ inputs.play_track }}
+          INPUT_GROUPS: ${{ inputs.firebase_groups }}
+          ENV_PROD_FILE: ${{ secrets.ENV_PROD_FILE }}
+          GOOGLE_SERVICES_JSON_PROD: ${{ secrets.GOOGLE_SERVICES_JSON_PROD }}
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_APP_ID_PROD: ${{ secrets.FIREBASE_APP_ID_PROD }}
+          PLAY_CONSOLE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_CONSOLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_CHANNEL" ]; then
+            CHANNEL="$INPUT_CHANNEL"
+          else
+            CHANNEL="firebase"
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_TRACK" ]; then
+            TRACK="$INPUT_TRACK"
+          else
+            TRACK="internal"
+          fi
+
+          GROUPS="$(printf '%s' "$INPUT_GROUPS" | xargs || true)"
+          if [ -z "$GROUPS" ]; then
+            GROUPS="testers-prod"
+          fi
+
+          DIST_FIREBASE="false"
+          DIST_PLAY="false"
+          case "$CHANNEL" in
+            firebase)
+              DIST_FIREBASE="true"
+              ;;
+            play_console)
+              DIST_PLAY="true"
+              ;;
+            both)
+              DIST_FIREBASE="true"
+              DIST_PLAY="true"
+              ;;
+            none)
+              ;;
+            *)
+              echo "::error::Unsupported distribution_channel: ${CHANNEL}"
+              exit 1
+              ;;
+          esac
+
+          missing=0
+          for var_name in \
+            ENV_PROD_FILE \
+            GOOGLE_SERVICES_JSON_PROD \
+            ANDROID_KEYSTORE_BASE64 \
+            ANDROID_KEYSTORE_PASSWORD \
+            ANDROID_KEY_PASSWORD \
+            ANDROID_KEY_ALIAS; do
+            if [ -z "${!var_name}" ]; then
+              echo "::error::Missing required GitHub Secret: ${var_name}"
+              missing=1
+            fi
+          done
+
+          if [ "$DIST_FIREBASE" = "true" ]; then
+            for var_name in FIREBASE_SERVICE_ACCOUNT_JSON FIREBASE_APP_ID_PROD; do
+              if [ -z "${!var_name}" ]; then
+                echo "::error::Missing required GitHub Secret: ${var_name}"
+                missing=1
+              fi
+            done
+          fi
+
+          if [ "$DIST_PLAY" = "true" ]; then
+            if [ -z "$PLAY_CONSOLE_SERVICE_ACCOUNT_JSON" ]; then
+              echo "::error::Missing required GitHub Secret: PLAY_CONSOLE_SERVICE_ACCOUNT_JSON"
+              missing=1
+            fi
+          fi
+
+          if [ "$missing" -ne 0 ]; then
+            exit 1
+          fi
+
+          {
+            echo "distribution_channel=$CHANNEL"
+            echo "play_track=$TRACK"
+            echo "firebase_groups=$GROUPS"
+            echo "distribute_firebase=$DIST_FIREBASE"
+            echo "distribute_play=$DIST_PLAY"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Preflight passed -> channel=$CHANNEL, track=$TRACK, distribute_firebase=$DIST_FIREBASE, distribute_play=$DIST_PLAY"
+
+  quality-build-distribute:
+    name: Quality Gate, Build Signed APK & AAB, and Distribute PROD
+    needs: preflight-secrets
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter (3.44.0)
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+
+      - name: Create placeholder .env assets for quality gate
+        run: |
+          : > .env.dev
+          : > .env.prod
+
+      - name: Install dependencies and generate localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Quality Gate - Static Analysis
+        run: flutter analyze
+
+      - name: Quality Gate - Automated Tests
+        run: flutter test
+
+      - name: Materialize and validate .env.prod from GitHub Secret
+        env:
+          ENV_PROD_FILE: ${{ secrets.ENV_PROD_FILE }}
+        run: |
+          : > .env.dev
+          printf '%s\n' "$ENV_PROD_FILE" > .env.prod
+          python3 - <<'PY'
+          import sys
+          from urllib.parse import urlparse
+
+          env = {}
+          with open('.env.prod', 'r', encoding='utf-8') as f:
+              for raw in f:
+                  line = raw.strip()
+                  if not line or line.startswith('#') or '=' not in line:
+                      continue
+                  k, v = line.split('=', 1)
+                  env[k.strip()] = v.strip().strip('"').strip("'")
+
+          url = env.get('SUPABASE_URL', '')
+          parsed = urlparse(url)
+          if parsed.scheme != 'https' or not parsed.netloc or 'dev' in url.lower():
+              print('::error::.env.prod SUPABASE_URL must be a valid non-dev https:// URL')
+              sys.exit(1)
+
+          anon_key = env.get('SUPABASE_ANON_KEY', '')
+          if not anon_key:
+              print('::error::.env.prod is missing required key: SUPABASE_ANON_KEY')
+              sys.exit(1)
+
+          schema = env.get('SUPABASE_SCHEMA', '')
+          if schema != 'vifutbolprod':
+              print(f"::error::.env.prod SUPABASE_SCHEMA must be 'vifutbolprod', got '{schema}'")
+              sys.exit(1)
+
+          web_client_id = env.get('GOOGLE_WEB_CLIENT_ID', '')
+          if not web_client_id or not web_client_id.endswith('.apps.googleusercontent.com'):
+              print('::error::.env.prod GOOGLE_WEB_CLIENT_ID must end with .apps.googleusercontent.com')
+              sys.exit(1)
+
+          print(
+              f"Verified .env.prod -> SUPABASE_URL=valid(https), "
+              f"SUPABASE_ANON_KEY=present(len={len(anon_key)}), "
+              f"SUPABASE_SCHEMA={schema}, "
+              f"GOOGLE_WEB_CLIENT_ID=present(len={len(web_client_id)})"
+          )
+          PY
+
+      - name: Materialize and validate android/app/google-services.json (PROD)
+        env:
+          GOOGLE_SERVICES_JSON_PROD: ${{ secrets.GOOGLE_SERVICES_JSON_PROD }}
+        run: |
+          printf '%s\n' "$GOOGLE_SERVICES_JSON_PROD" > android/app/google-services.json
+          python3 - <<'PY'
+          import json, sys
+
+          try:
+              with open('android/app/google-services.json', 'r', encoding='utf-8') as f:
+                  data = json.load(f)
+          except Exception as exc:
+              print(f"::error::GOOGLE_SERVICES_JSON_PROD is not valid JSON: {exc}")
+              sys.exit(1)
+
+          project_id = (data.get('project_info') or {}).get('project_id', '')
+          if not project_id:
+              print('::error::GOOGLE_SERVICES_JSON_PROD missing project_info.project_id')
+              sys.exit(1)
+
+          clients = data.get('client') or []
+          prod_client = next(
+              (
+                  c for c in clients
+                  if ((c.get('client_info') or {}).get('android_client_info') or {}).get('package_name') == 'com.vifutbol.vifutbol'
+              ),
+              None,
+          )
+          if prod_client is None:
+              print('::error::GOOGLE_SERVICES_JSON_PROD missing client for package com.vifutbol.vifutbol')
+              sys.exit(1)
+
+          oauth_types = {o.get('client_type') for o in (prod_client.get('oauth_client') or [])}
+          if 1 not in oauth_types or 3 not in oauth_types:
+              print('::error::GOOGLE_SERVICES_JSON_PROD client com.vifutbol.vifutbol must contain OAuth client_type 1 (Android) and 3 (Web)')
+              sys.exit(1)
+
+          print(f"Verified google-services.json -> project_id={project_id}, package=com.vifutbol.vifutbol, oauth_types={sorted(oauth_types)}")
+          PY
+
+      - name: Configure and verify Android release keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\n\r ' | base64 --decode > android/app/upload-keystore.jks
+          if [ ! -s android/app/upload-keystore.jks ]; then
+            echo "::error::Decoded upload-keystore.jks is empty"
+            exit 1
+          fi
+          cat <<EOF > android/key.properties
+          storePassword=$ANDROID_KEYSTORE_PASSWORD
+          keyPassword=$ANDROID_KEY_PASSWORD
+          keyAlias=$ANDROID_KEY_ALIAS
+          storeFile=upload-keystore.jks
+          EOF
+          keytool -list \
+            -keystore android/app/upload-keystore.jks \
+            -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" >/dev/null
+          echo "Verified Android release keystore and alias"
+
+      - name: Resolve monotonic production version and build number
+        id: version
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+
+          with open('pubspec.yaml', 'r', encoding='utf-8') as f:
+              content = f.read()
+
+          match = re.search(r'^version:\s*([0-9]+\.[0-9]+\.[0-9]+)\+([0-9]+)', content, re.MULTILINE)
+          if not match:
+              print('::error::Could not parse version: X.Y.Z+N from pubspec.yaml')
+              sys.exit(1)
+
+          build_name = match.group(1)
+          base_build = int(match.group(2))
+          run_number = int(os.environ['GITHUB_RUN_NUMBER'])
+          offset = base_build if base_build >= 1000 else 1000
+          build_number = offset + run_number
+
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
+              out.write(f"build_name={build_name}\n")
+              out.write(f"build_number={build_number}\n")
+
+          print(f"Resolved PROD release version -> {build_name}+{build_number}")
+          PY
+
+      - name: Build Signed PROD Release APK
+        run: |
+          flutter build apk --release --flavor prod -t lib/main_prod.dart \
+            --build-name="${{ steps.version.outputs.build_name }}" \
+            --build-number="${{ steps.version.outputs.build_number }}"
+
+      - name: Build Signed PROD Release App Bundle (AAB)
+        run: |
+          flutter build appbundle --release --flavor prod -t lib/main_prod.dart \
+            --build-name="${{ steps.version.outputs.build_name }}" \
+            --build-number="${{ steps.version.outputs.build_number }}"
+
+      - name: Verify release signatures on APK and AAB
+        run: |
+          for artifact in \
+            build/app/outputs/flutter-apk/app-prod-release.apk \
+            build/app/outputs/bundle/prodRelease/app-prod-release.aab; do
+            if [ ! -s "$artifact" ]; then
+              echo "::error::Expected release artifact missing or empty: $artifact"
+              exit 1
+            fi
+            cert_info="$(keytool -printcert -jarfile "$artifact")"
+            if echo "$cert_info" | grep -qi "Android Debug"; then
+              echo "::error::Artifact $artifact is signed with Android Debug certificate!"
+              exit 1
+            fi
+            echo "Verified non-debug release signature -> $artifact"
+          done
+
+      - name: Generate Spanish release notes (Firebase & Google Play)
+        env:
+          BUILD_NAME: ${{ steps.version.outputs.build_name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.build_number }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          AUTHOR="$(git log -1 --pretty=format:'%an')"
+          MESSAGE="$(git log -1 --pretty=format:'%s')"
+          cat <<EOF > release-notes.txt
+          Entorno: PROD (com.vifutbol.vifutbol)
+          Versión: ${BUILD_NAME} (build ${BUILD_NUMBER})
+          Rama: ${GITHUB_REF_NAME}
+          Commit: ${SHORT_SHA}
+          Autor: ${AUTHOR}
+          Mensaje: ${MESSAGE}
+          EOF
+
+          mkdir -p distribution/whatsnew
+          COMMIT_MSG="$MESSAGE" python3 - <<'PY'
+          import os
+
+          build_name = os.environ['BUILD_NAME']
+          build_number = os.environ['BUILD_NUMBER']
+          msg = os.environ['COMMIT_MSG'].strip()
+          summary = f"Versión {build_name} (build {build_number}) — {msg}"
+          if len(summary) > 480:
+              summary = summary[:477] + '...'
+          for path in ('distribution/whatsnew/whatsnew-es-419', 'distribution/whatsnew/whatsnew-es-ES'):
+              with open(path, 'w', encoding='utf-8') as f:
+                  f.write(summary + '\n')
+          print(f"Generated Spanish whatsnew files ({len(summary)} chars)")
+          PY
+
+      - name: Upload PROD APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vifutbol-prod-apk-${{ github.run_number }}
+          path: build/app/outputs/flutter-apk/app-prod-release.apk
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Upload PROD AAB Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: vifutbol-prod-aab-${{ github.run_number }}
+          path: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Distribute PROD APK to Firebase App Distribution
+        if: needs.preflight-secrets.outputs.distribute_firebase == 'true'
+        env:
+          FIREBASE_APP_ID_PROD: ${{ secrets.FIREBASE_APP_ID_PROD }}
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
+          FIREBASE_GROUPS: ${{ needs.preflight-secrets.outputs.firebase_groups }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          raw_sa = os.environ['FIREBASE_SERVICE_ACCOUNT_JSON'].strip()
+          sa = json.loads(raw_sa)
+          if sa.get('type') != 'service_account':
+              print(f"::error::FIREBASE_SERVICE_ACCOUNT_JSON must have type=service_account, got {sa.get('type')}")
+              sys.exit(1)
+          app_id = os.environ['FIREBASE_APP_ID_PROD'].strip()
+          if ':android:' not in app_id:
+              print("::error::FIREBASE_APP_ID_PROD must look like 1:<project_number>:android:<app_hash>")
+              sys.exit(1)
+          with open('/tmp/firebase-sa.json', 'w', encoding='utf-8') as f:
+              json.dump(sa, f)
+          PY
+          export GOOGLE_APPLICATION_CREDENTIALS=/tmp/firebase-sa.json
+          npx --yes firebase-tools appdistribution:distribute \
+            build/app/outputs/flutter-apk/app-prod-release.apk \
+            --app "$(printf '%s' "$FIREBASE_APP_ID_PROD" | tr -d '[:space:]')" \
+            --groups "${FIREBASE_GROUPS}" \
+            --release-notes-file release-notes.txt
+          rm -f /tmp/firebase-sa.json
+
+      - name: Validate Play Console Service Account JSON
+        if: needs.preflight-secrets.outputs.distribute_play == 'true'
+        env:
+          PLAY_CONSOLE_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_CONSOLE_SERVICE_ACCOUNT_JSON }}
+        run: |
+          python3 - <<'PY'
+          import json, os, sys
+          sa = json.loads(os.environ['PLAY_CONSOLE_SERVICE_ACCOUNT_JSON'].strip())
+          if sa.get('type') != 'service_account':
+              print(f"::error::PLAY_CONSOLE_SERVICE_ACCOUNT_JSON must have type=service_account, got {sa.get('type')}")
+              sys.exit(1)
+          print('Verified Play Console service account JSON format')
+          PY
+
+      - name: Upload PROD AAB to Google Play Console
+        if: needs.preflight-secrets.outputs.distribute_play == 'true'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_CONSOLE_SERVICE_ACCOUNT_JSON }}
+          packageName: com.vifutbol.vifutbol
+          releaseFiles: build/app/outputs/bundle/prodRelease/app-prod-release.aab
+          track: ${{ needs.preflight-secrets.outputs.play_track }}
+          status: completed
+          whatsNewDirectory: distribution/whatsnew
+
+      - name: Clean up ephemeral credentials
+        if: always()
+        run: |
+          rm -f /tmp/firebase-sa.json android/key.properties android/app/upload-keystore.jks .env.prod .env.dev
+          git checkout -- android/app/google-services.json || true
