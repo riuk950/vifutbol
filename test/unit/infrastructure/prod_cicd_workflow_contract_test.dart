@@ -234,6 +234,11 @@ void main() {
       ]) {
         expect(preflightJob, contains(outputName));
       }
+      expect(
+        RegExp(r'\bGROUPS=').hasMatch(preflightJob),
+        isFalse,
+        reason: 'GROUPS is a reserved Bash array variable (e.g. GID 1001)',
+      );
     });
 
     test('never echoes any secret value and enforces if: always() cleanup', () {

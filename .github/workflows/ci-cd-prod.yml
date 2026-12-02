@@ -77,9 +77,9 @@ jobs:
             TRACK="internal"
           fi
 
-          GROUPS="$(printf '%s' "$INPUT_GROUPS" | xargs || true)"
-          if [ -z "$GROUPS" ]; then
-            GROUPS="testers-prod"
+          TARGET_FIREBASE_GROUPS="$(printf '%s' "$INPUT_GROUPS" | xargs || true)"
+          if [ -z "$TARGET_FIREBASE_GROUPS" ]; then
+            TARGET_FIREBASE_GROUPS="testers-prod"
           fi
 
           DIST_FIREBASE="false"
@@ -140,7 +140,7 @@ jobs:
           {
             echo "distribution_channel=$CHANNEL"
             echo "play_track=$TRACK"
-            echo "firebase_groups=$GROUPS"
+            echo "firebase_groups=$TARGET_FIREBASE_GROUPS"
             echo "distribute_firebase=$DIST_FIREBASE"
             echo "distribute_play=$DIST_PLAY"
           } >> "$GITHUB_OUTPUT"
