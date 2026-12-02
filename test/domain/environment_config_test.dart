@@ -61,5 +61,34 @@ void main() {
         expect(stringRep.contains('[REDACTED]'), isTrue);
       },
     );
+
+    test(
+      'supports isolated DEV and PROD GoogleAuthConfig with safe diagnostic map (HU 31.3)',
+      () {
+        final dev = EnvironmentConfig.development(
+          googleAuth: const GoogleAuthConfig(
+            webClientId: 'dev-web-client.apps.googleusercontent.com',
+            iosClientId: 'dev-ios-client.apps.googleusercontent.com',
+          ),
+        );
+        final prod = EnvironmentConfig.production(
+          googleAuth: const GoogleAuthConfig(
+            webClientId: 'prod-web-client.apps.googleusercontent.com',
+          ),
+        );
+
+        expect(dev.googleAuth.hasWebClientId, isTrue);
+        expect(dev.googleAuth.hasIosClientId, isTrue);
+        expect(prod.googleAuth.hasWebClientId, isTrue);
+        expect(prod.googleAuth.hasIosClientId, isFalse);
+        expect(dev.googleAuth, isNot(equals(prod.googleAuth)));
+
+        final diag = dev.toSafeDiagnosticMap();
+        expect(diag['googleAuth'], {
+          'hasWebClientId': true,
+          'hasIosClientId': true,
+        });
+      },
+    );
   });
 }

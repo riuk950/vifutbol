@@ -8181,6 +8181,30 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'¡Correo verificado! Bienvenido a ViFutbol.'**
   String get authEmailVerifiedSuccess;
+
+  /// Etiqueta del botón para iniciar sesión o registrarse con cuenta de Google
+  ///
+  /// In es, this message translates to:
+  /// **'Continuar con Google'**
+  String get authContinueWithGoogle;
+
+  /// Mensaje de error al intentar iniciar sesión con Google sin conexión a internet
+  ///
+  /// In es, this message translates to:
+  /// **'No hay conexión a internet para iniciar sesión con Google.'**
+  String get authErrorGoogleOffline;
+
+  /// Mensaje cuando el servicio federado de Google o Firebase no está configurado o disponible
+  ///
+  /// In es, this message translates to:
+  /// **'El inicio de sesión con Google no está disponible en este dispositivo en este momento.'**
+  String get authErrorGoogleUnavailable;
+
+  /// Mensaje de error genérico tras un fallo en el inicio de sesión con Google
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.'**
+  String get authErrorGoogleFailed;
 }
 
 class _AppLocalizationsDelegate

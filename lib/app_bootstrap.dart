@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -41,6 +42,15 @@ Future<ProviderContainer> bootstrapApp(
     localStorageRepository,
   );
   await initializeFoundation(config);
+
+  // Initialize Firebase safely (tolerates headless test runs or absent native configs).
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp();
+    }
+  } catch (e) {
+    debugPrint('[Firebase] Inicialización omitida en este entorno: $e');
+  }
 
   // Initialize Supabase conditionally (FR-005)
   if (config.supabase.isConfigured) {

@@ -91,6 +91,11 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
         );
   }
 
+  Future<void> _submitGoogleSignIn() async {
+    FocusScope.of(context).unfocus();
+    await ref.read(authControllerProvider.notifier).signInWithGoogle();
+  }
+
   Future<void> _continueAsGuest() async {
     FocusScope.of(context).unfocus();
     await ref.read(authControllerProvider.notifier).continueAsGuestFan();
@@ -117,13 +122,15 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
       }
     });
 
+    final isCompactWidth = MediaQuery.sizeOf(context).width < 360;
+
     return Scaffold(
       backgroundColor: KickPulseColors.canvasBackground,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(
-              horizontal: KickPulseRadiiSpacing.spaceXl,
+            padding: EdgeInsets.symmetric(
+              horizontal: isCompactWidth ? 12.0 : KickPulseRadiiSpacing.spaceXl,
               vertical: KickPulseRadiiSpacing.spaceLg,
             ),
             child: ConstrainedBox(
@@ -451,6 +458,20 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
                     ),
                     const SizedBox(height: KickPulseRadiiSpacing.spaceLg),
 
+                    // Federated Google Sign-In CTA Button
+                    KickPulseButton(
+                      key: const Key('auth_google_sign_in_button'),
+                      label: l10n.authContinueWithGoogle,
+                      variant: KickPulseButtonVariant.secondary,
+                      isFullWidth: true,
+                      isLoading: authState.isSubmitting,
+                      icon: const _GoogleGLogo(size: 20),
+                      onPressed: authState.isSubmitting
+                          ? null
+                          : _submitGoogleSignIn,
+                    ),
+                    const SizedBox(height: KickPulseRadiiSpacing.spaceSm),
+
                     // Guest Fan CTA Button
                     KickPulseButton(
                       label: l10n.authContinueAsFan,
@@ -460,7 +481,9 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
                         size: 20,
                         color: KickPulseColors.textPrimary,
                       ),
-                      onPressed: _continueAsGuest,
+                      onPressed: authState.isSubmitting
+                          ? null
+                          : _continueAsGuest,
                     ),
                   ],
                 ),
@@ -500,4 +523,67 @@ class _WelcomeAuthScreenState extends ConsumerState<WelcomeAuthScreen>
       ),
     );
   }
+}
+
+class _GoogleGLogo extends StatelessWidget {
+  const _GoogleGLogo({this.size = 20});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: const _GoogleGLogoPainter(),
+    );
+  }
+}
+
+class _GoogleGLogoPainter extends CustomPainter {
+  const _GoogleGLogoPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final stroke = size.width * 0.2;
+    final rect = Rect.fromLTWH(
+      stroke / 2,
+      stroke / 2,
+      size.width - stroke,
+      size.height - stroke,
+    );
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+
+    // Top-right red arc
+    paint.color = const Color(0xFFEA4335);
+    canvas.drawArc(rect, -2.55, 1.85, false, paint);
+
+    // Top-left yellow arc
+    paint.color = const Color(0xFFFBBC05);
+    canvas.drawArc(rect, 2.35, 1.38, false, paint);
+
+    // Bottom green arc
+    paint.color = const Color(0xFF34A853);
+    canvas.drawArc(rect, 0.72, 1.65, false, paint);
+
+    // Right blue arc + horizontal bar
+    paint.color = const Color(0xFF4285F4);
+    canvas.drawArc(rect, -0.02, 0.78, false, paint);
+
+    final barPaint = Paint()
+      ..color = const Color(0xFF4285F4)
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.butt;
+    final midY = size.height / 2;
+    canvas.drawLine(
+      Offset(size.width * 0.5, midY),
+      Offset(size.width * 0.94, midY),
+      barPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }

@@ -1,0 +1,84 @@
+{
+  "project_info": {
+    "project_number": "291597823427",
+    "project_id": "vifutbol-abt",
+    "storage_bucket": "vifutbol-abt.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:291597823427:android:2e5ae1111cad59245ae176",
+        "android_client_info": {
+          "package_name": "com.vifutbol.vifutbol"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "291597823427-p9u24rjsairgmvq88f7e1l74h8hvdtep.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vifutbol.vifutbol",
+            "certificate_hash": "5964e51f94376b7065a408c16ce937296eef72a8"
+          }
+        },
+        {
+          "client_id": "291597823427-o0361ov5o35eljorfmk46j33a6ocjdtl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO74fxTlOfWALNuraLXYZoh-TGd9AUZAE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "291597823427-o0361ov5o35eljorfmk46j33a6ocjdtl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:291597823427:android:8c34ee30b45572685ae176",
+        "android_client_info": {
+          "package_name": "com.vifutbol.vifutbol.dev"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "291597823427-qb94secllt3m1kqfo0guqmp4dvuof1n9.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.vifutbol.vifutbol.dev",
+            "certificate_hash": "5964e51f94376b7065a408c16ce937296eef72a8"
+          }
+        },
+        {
+          "client_id": "291597823427-o0361ov5o35eljorfmk46j33a6ocjdtl.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCO74fxTlOfWALNuraLXYZoh-TGd9AUZAE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "291597823427-o0361ov5o35eljorfmk46j33a6ocjdtl.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

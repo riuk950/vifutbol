@@ -15,6 +15,7 @@ import '../../domain/failures/app_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/repositories/connectivity_repository.dart';
 import '../../domain/repositories/local_storage_repository.dart';
+import 'google_firebase_auth_data_source.dart';
 import 'local_auth_repository.dart';
 
 /// Abstraction over PostgREST queries targeting `vifutboldev.user_accounts`
@@ -326,6 +327,7 @@ class SupabaseAuthRepository implements AuthRepository {
     required this.connectivity,
     required this.config,
     SupabaseUserProfileDataSource? profileDataSource,
+    this.googleAuthDataSource,
     String? schema,
   }) : schema = schema ?? config.supabase.schema,
        _profileDataSource =
@@ -343,6 +345,7 @@ class SupabaseAuthRepository implements AuthRepository {
   final EnvironmentConfig config;
   final String schema;
   final SupabaseUserProfileDataSource _profileDataSource;
+  final GoogleFirebaseAuthDataSource? googleAuthDataSource;
 
   static const String _sessionKey = 'auth_session';
   static const String authRedirectUrl = 'vifutbol://auth-callback';
@@ -401,6 +404,7 @@ class SupabaseAuthRepository implements AuthRepository {
   static Map<String, dynamic> buildInitialProfilePayload(
     gotrue.User user, {
     String? fallbackFullName,
+    String? fallbackPhotoUrl,
   }) {
     final normalizedEmail = (user.email ?? '').trim().toLowerCase();
     final metadataName =
@@ -418,6 +422,16 @@ class SupabaseAuthRepository implements AuthRepository {
         ? emailPrefix
         : 'Usuario KickPulse';
 
+    final metadataPhoto =
+        (user.userMetadata?['avatar_url'] as String? ??
+                user.userMetadata?['picture'] as String?)
+            ?.trim() ??
+        '';
+    final preferredPhoto = fallbackPhotoUrl?.trim() ?? '';
+    final resolvedPhotoUrl = preferredPhoto.isNotEmpty
+        ? preferredPhoto
+        : metadataPhoto;
+
     return {
       'id': user.id,
       'auth_user_id': user.id,
@@ -427,6 +441,7 @@ class SupabaseAuthRepository implements AuthRepository {
       'authorized_roles': <String>[UserRole.fan.name],
       'is_guest_fan': false,
       'onboarding_completed': false,
+      if (resolvedPhotoUrl.isNotEmpty) 'photo_url': resolvedPhotoUrl,
     };
   }
 
@@ -487,6 +502,7 @@ class SupabaseAuthRepository implements AuthRepository {
   Future<UserAccount> _ensureProfileForUser(
     gotrue.User user, {
     String? fallbackFullName,
+    String? fallbackPhotoUrl,
   }) async {
     final existing = await _profileDataSource.fetchByAuthUserId(user.id);
     if (existing != null) {
@@ -504,6 +520,7 @@ class SupabaseAuthRepository implements AuthRepository {
     final payload = buildInitialProfilePayload(
       user,
       fallbackFullName: fallbackFullName,
+      fallbackPhotoUrl: fallbackPhotoUrl,
     );
     final created = await _profileDataSource.upsertProfile(payload);
     return mapRowToUserAccount(created);
@@ -817,6 +834,55 @@ class SupabaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthSession?> signInWithGoogle() async {
+    await _ensureConnectivity(
+      'No hay conexión a internet para iniciar sesión con Google.',
+    );
+
+    final googleDataSource = googleAuthDataSource;
+    if (googleDataSource == null) {
+      throw const InvalidCredentialsFailure(
+        'El inicio de sesión con Google no está disponible en este dispositivo en este momento.',
+      );
+    }
+
+    try {
+      final credentials = await googleDataSource.authenticate();
+      if (credentials == null) {
+        return null;
+      }
+
+      final response = await client.auth.signInWithIdToken(
+        provider: OAuthProvider.google,
+        idToken: credentials.idToken,
+        accessToken: credentials.accessToken,
+      );
+
+      final session = response.session;
+      if (session == null) {
+        throw const InvalidCredentialsFailure(
+          'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.',
+        );
+      }
+
+      final account = await _ensureProfileForUser(
+        session.user,
+        fallbackFullName: credentials.displayName,
+        fallbackPhotoUrl: credentials.photoUrl,
+      );
+      final authSession = _buildAuthSession(session, account);
+      await _saveSessionToCache(authSession);
+      return authSession;
+    } catch (error) {
+      throw _translateError(
+        error,
+        fallbackMessage:
+            'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.',
+      );
+    }
+  }
+
+  @override
   Future<AuthSession> continueAsGuestFan() async {
     final now = DateTime.now().toUtc();
     final guestId = 'guest-${now.millisecondsSinceEpoch}';
@@ -1030,6 +1096,11 @@ class SupabaseAuthRepository implements AuthRepository {
     await storage.clearNamespace();
 
     try {
+      await googleAuthDataSource?.signOut();
+    } catch (_) {
+      // Account is already deleted remotely; ignore local plugin sign-out errors.
+    }
+    try {
       await client.auth.signOut();
     } catch (_) {
       // Account is already deleted remotely; ignore local client sign-out errors.
@@ -1058,6 +1129,11 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() async {
+    try {
+      await googleAuthDataSource?.signOut();
+    } catch (_) {
+      // Tolerates offline/unconfigured Google sign-out so local cleanup continues.
+    }
     try {
       await client.auth.signOut();
     } catch (_) {

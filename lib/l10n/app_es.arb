@@ -5953,5 +5953,21 @@
   "authEmailVerifiedSuccess": "¡Correo verificado! Bienvenido a ViFutbol.",
   "@authEmailVerifiedSuccess": {
     "description": "Mensaje de confirmación tras verificar el correo electrónico"
+  },
+  "authContinueWithGoogle": "Continuar con Google",
+  "@authContinueWithGoogle": {
+    "description": "Etiqueta del botón para iniciar sesión o registrarse con cuenta de Google"
+  },
+  "authErrorGoogleOffline": "No hay conexión a internet para iniciar sesión con Google.",
+  "@authErrorGoogleOffline": {
+    "description": "Mensaje de error al intentar iniciar sesión con Google sin conexión a internet"
+  },
+  "authErrorGoogleUnavailable": "El inicio de sesión con Google no está disponible en este dispositivo en este momento.",
+  "@authErrorGoogleUnavailable": {
+    "description": "Mensaje cuando el servicio federado de Google o Firebase no está configurado o disponible"
+  },
+  "authErrorGoogleFailed": "No se pudo completar el inicio de sesión con Google. Intenta nuevamente.",
+  "@authErrorGoogleFailed": {
+    "description": "Mensaje de error genérico tras un fallo en el inicio de sesión con Google"
   }
 }

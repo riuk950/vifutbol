@@ -510,4 +510,78 @@ void main() {
       },
     );
   });
+
+  group('WelcomeAuthScreen Google Sign-In Tests (HU 31.3)', () {
+    testWidgets(
+      'renders Spanish Google sign-in button with >= 44dp touch target and invokes signInWithGoogle on tap',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(400, 820));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        when(
+          () => mockAuthRepository.signInWithGoogle(),
+        ).thenAnswer((_) async => null);
+
+        await tester.pumpWidget(
+          createTestWidget(child: const WelcomeAuthScreen()),
+        );
+        await tester.pumpAndSettle();
+
+        final googleButton = find.byKey(
+          const Key('auth_google_sign_in_button'),
+        );
+        expect(googleButton, findsOneWidget);
+        expect(find.text('Continuar con Google'), findsOneWidget);
+
+        final rect = tester.getRect(googleButton);
+        expect(rect.height, greaterThanOrEqualTo(44.0));
+        expect(rect.width, greaterThanOrEqualTo(44.0));
+
+        await tester.ensureVisible(googleButton);
+        await tester.tap(googleButton);
+        await tester.pumpAndSettle();
+
+        verify(() => mockAuthRepository.signInWithGoogle()).called(1);
+        // Cancellation shows no error banner
+        expect(find.byIcon(Icons.error_outline_rounded), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'displays Spanish offline error on failure and has zero RenderFlex overflows at 320x640 @ 1.3x',
+      (tester) async {
+        await tester.binding.setSurfaceSize(const Size(320, 640));
+        addTearDown(() => tester.binding.setSurfaceSize(null));
+
+        when(() => mockAuthRepository.signInWithGoogle()).thenThrow(
+          const OfflineAuthOperationFailure(
+            'No hay conexión a internet para iniciar sesión con Google.',
+          ),
+        );
+
+        await tester.pumpWidget(
+          createTestWidget(
+            child: const WelcomeAuthScreen(),
+            textScaleFactor: 1.3,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final googleButton = find.byKey(
+          const Key('auth_google_sign_in_button'),
+        );
+        await tester.ensureVisible(googleButton);
+        await tester.tap(googleButton);
+        await tester.pumpAndSettle();
+
+        expect(tester.takeException(), isNull);
+        expect(
+          find.text(
+            'No hay conexión a internet para iniciar sesión con Google.',
+          ),
+          findsOneWidget,
+        );
+      },
+    );
+  });
 }

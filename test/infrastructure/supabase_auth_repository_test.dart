@@ -13,6 +13,7 @@ import 'package:vifutbol/domain/entities/user_role.dart';
 import 'package:vifutbol/domain/failures/app_failure.dart';
 import 'package:vifutbol/domain/repositories/connectivity_repository.dart';
 import 'package:vifutbol/domain/repositories/local_storage_repository.dart';
+import 'package:vifutbol/infrastructure/auth/google_firebase_auth_data_source.dart';
 import 'package:vifutbol/infrastructure/auth/supabase_auth_repository.dart';
 
 class MockSupabaseClient extends Mock implements SupabaseClient {}
@@ -28,12 +29,16 @@ class MockLocalStorageRepository extends Mock
 class MockConnectivityRepository extends Mock
     implements ConnectivityRepository {}
 
+class MockGoogleFirebaseAuthDataSource extends Mock
+    implements GoogleFirebaseAuthDataSource {}
+
 void main() {
   late MockSupabaseClient mockClient;
   late MockGoTrueClient mockAuth;
   late MockSupabaseUserProfileDataSource mockProfileDataSource;
   late MockLocalStorageRepository mockStorage;
   late MockConnectivityRepository mockConnectivity;
+  late MockGoogleFirebaseAuthDataSource mockGoogleAuthDataSource;
   late StreamController<AuthState> authStateController;
   late Map<String, String> inMemoryStore;
   late EnvironmentConfig devConfig;
@@ -104,13 +109,17 @@ void main() {
     };
   }
 
-  SupabaseAuthRepository buildRepository({EnvironmentConfig? config}) {
+  SupabaseAuthRepository buildRepository({
+    EnvironmentConfig? config,
+    GoogleFirebaseAuthDataSource? googleAuthDataSource,
+  }) {
     return SupabaseAuthRepository(
       client: mockClient,
       storage: mockStorage,
       connectivity: mockConnectivity,
       config: config ?? devConfig,
       profileDataSource: mockProfileDataSource,
+      googleAuthDataSource: googleAuthDataSource ?? mockGoogleAuthDataSource,
     );
   }
 
@@ -120,6 +129,8 @@ void main() {
     mockProfileDataSource = MockSupabaseUserProfileDataSource();
     mockStorage = MockLocalStorageRepository();
     mockConnectivity = MockConnectivityRepository();
+    mockGoogleAuthDataSource = MockGoogleFirebaseAuthDataSource();
+    when(() => mockGoogleAuthDataSource.signOut()).thenAnswer((_) async {});
     authStateController = StreamController<AuthState>.broadcast();
     inMemoryStore = <String, String>{};
 
@@ -1103,6 +1114,178 @@ void main() {
           expect(emitted.length, 1);
           expect(emitted.first?.sessionId, 'supa-$uid');
           expect(inMemoryStore['auth_session'], isNotNull);
+        },
+      );
+    });
+
+    group('HU 31.3 - signInWithGoogle & tri-layer signOut/deleteAccount', () {
+      test(
+        'signInWithGoogle authenticates via Google + Supabase OIDC and seeds photo_url for new user',
+        () async {
+          const creds = GoogleFederatedCredentials(
+            idToken: 'google-oidc-id-token-secret',
+            accessToken: 'google-access-token-secret',
+            email: 'nuevo@vifutbol.com',
+            displayName: 'James Rodríguez',
+            photoUrl: 'https://lh3.googleusercontent.com/avatar.jpg',
+          );
+          final session = buildSession(
+            user: gotrue.User(
+              id: uid,
+              appMetadata: const {},
+              userMetadata: const {},
+              aud: 'authenticated',
+              createdAt: '2026-12-02T00:00:00Z',
+              email: 'nuevo@vifutbol.com',
+            ),
+          );
+
+          when(
+            () => mockGoogleAuthDataSource.authenticate(),
+          ).thenAnswer((_) async => creds);
+          when(
+            () => mockAuth.signInWithIdToken(
+              provider: OAuthProvider.google,
+              idToken: 'google-oidc-id-token-secret',
+              accessToken: 'google-access-token-secret',
+            ),
+          ).thenAnswer(
+            (_) async => AuthResponse(session: session, user: session.user),
+          );
+          when(
+            () => mockProfileDataSource.fetchByAuthUserId(uid),
+          ).thenAnswer((_) async => null);
+          when(() => mockProfileDataSource.upsertProfile(any())).thenAnswer(
+            (inv) async => inv.positionalArguments[0] as Map<String, dynamic>,
+          );
+
+          expect(creds.toString(), contains('[REDACTED]'));
+          expect(creds.toString(), isNot(contains('google-oidc-id-token-secret')));
+          expect(creds.toString(), isNot(contains('google-access-token-secret')));
+
+          final repo = buildRepository();
+          final result = await repo.signInWithGoogle();
+
+          expect(result, isNotNull);
+          expect(result!.user.email, 'nuevo@vifutbol.com');
+          expect(result.user.fullName, 'James Rodríguez');
+          expect(
+            result.user.roleProfile?.photoUrl,
+            'https://lh3.googleusercontent.com/avatar.jpg',
+          );
+          expect(result.user.onboardingCompleted, isFalse);
+
+          final captured =
+              verify(
+                    () => mockProfileDataSource.upsertProfile(captureAny()),
+                  ).captured.single
+                  as Map<String, dynamic>;
+          expect(
+            captured['photo_url'],
+            'https://lh3.googleusercontent.com/avatar.jpg',
+          );
+          expect(inMemoryStore['auth_session'], isNotNull);
+        },
+      );
+
+      test(
+        'signInWithGoogle preserves existing/linked profile, role and custom photoUrl untouched',
+        () async {
+          const creds = GoogleFederatedCredentials(
+            idToken: 'google-id-token',
+            email: email,
+            displayName: 'Nombre Nuevo Ignorado',
+            photoUrl: 'https://lh3.googleusercontent.com/ignored.jpg',
+          );
+          final session = buildSession();
+
+          when(
+            () => mockGoogleAuthDataSource.authenticate(),
+          ).thenAnswer((_) async => creds);
+          when(
+            () => mockAuth.signInWithIdToken(
+              provider: OAuthProvider.google,
+              idToken: 'google-id-token',
+              accessToken: null,
+            ),
+          ).thenAnswer(
+            (_) async => AuthResponse(session: session, user: session.user),
+          );
+          when(() => mockProfileDataSource.fetchByAuthUserId(uid)).thenAnswer(
+            (_) async => {
+              ...buildRow(
+                fullName: 'Entrenador Existente',
+                activeRole: 'coach',
+                authorizedRoles: const ['fan', 'coach'],
+                onboardingCompleted: true,
+              ),
+              'photo_url': 'https://storage.custom/avatar.png',
+            },
+          );
+
+          final repo = buildRepository();
+          final result = await repo.signInWithGoogle();
+
+          expect(result, isNotNull);
+          expect(result!.user.fullName, 'Entrenador Existente');
+          expect(result.user.activeRole, UserRole.coach);
+          expect(result.user.onboardingCompleted, isTrue);
+          expect(
+            result.user.roleProfile?.photoUrl,
+            'https://storage.custom/avatar.png',
+          );
+          verifyNever(() => mockProfileDataSource.upsertProfile(any()));
+        },
+      );
+
+      test(
+        'signInWithGoogle returns null cleanly on manual cancel and fails offline before native picker',
+        () async {
+          when(
+            () => mockGoogleAuthDataSource.authenticate(),
+          ).thenAnswer((_) async => null);
+
+          final repo = buildRepository();
+          final cancelledResult = await repo.signInWithGoogle();
+          expect(cancelledResult, isNull);
+          verifyNever(
+            () => mockAuth.signInWithIdToken(
+              provider: OAuthProvider.google,
+              idToken: any(named: 'idToken'),
+            ),
+          );
+
+          when(
+            () => mockConnectivity.checkConnectivity(),
+          ).thenAnswer((_) async => NetworkConnectionStatus.disconnected);
+          await expectLater(
+            () => repo.signInWithGoogle(),
+            throwsA(isA<OfflineAuthOperationFailure>()),
+          );
+        },
+      );
+
+      test(
+        'signOut and deleteAccount invoke googleAuthDataSource.signOut alongside Supabase',
+        () async {
+          final session = buildSession();
+          when(() => mockAuth.currentSession).thenReturn(session);
+          when(() => mockAuth.signOut()).thenAnswer((_) async {});
+          when(() => mockProfileDataSource.deleteAccount()).thenAnswer(
+            (_) async {},
+          );
+          when(() => mockStorage.clearNamespace()).thenAnswer((_) async {
+            inMemoryStore.clear();
+          });
+
+          final repo = buildRepository();
+          await repo.signOut();
+          verify(() => mockGoogleAuthDataSource.signOut()).called(1);
+          verify(() => mockAuth.signOut()).called(1);
+
+          await repo.deleteAccount(userId: uid);
+          verify(() => mockGoogleAuthDataSource.signOut()).called(1);
+          verify(() => mockProfileDataSource.deleteAccount()).called(1);
         },
       );
     });

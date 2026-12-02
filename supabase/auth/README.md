@@ -43,3 +43,32 @@ GoTrue (`supabase/gotrue`) loads custom mailer templates over HTTP(S). Copy `tem
    ```bash
    curl -fsS http://localhost:9999/health || docker compose exec auth wget -qO- http://localhost:9999/health
    ```
+
+## Google OAuth (Firebase Auth + Supabase OIDC — HU 31.3)
+
+ViFutbol uses Google Sign-In + Firebase Authentication on mobile and exchanges the verified **Google OIDC ID token** (`signInWithIdToken(provider: OAuthProvider.google, ...)`) with Oracle Cloud GoTrue.
+
+> **Security invariant**: `GOTRUE_EXTERNAL_GOOGLE_SECRET` MUST reside strictly in server `/home/ubuntu/supabase/docker/.env` and NEVER in Git, `.env.dev`, `.env.prod`, or mobile binaries.
+
+### Required Server Variables (`/home/ubuntu/supabase/docker/.env`)
+
+```dotenv
+GOTRUE_EXTERNAL_GOOGLE_ENABLED=true
+GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID=<WEB_CLIENT_ID>,<ANDROID_CLIENT_ID>,<IOS_CLIENT_ID>
+GOTRUE_EXTERNAL_GOOGLE_SECRET=<GOOGLE_WEB_CLIENT_SECRET>
+GOTRUE_EXTERNAL_SKIP_NONCE_CHECK=true
+```
+
+Verify provider activation after recreating `supabase-auth`:
+
+```bash
+curl -fsS https://supabase.artbusinesstechnology.com/auth/v1/settings -H "apikey: <ANON_KEY>"
+# Expected: "external": { ..., "google": true }
+```
+
+### Mobile Platform Configuration
+
+- **Client `.env.dev` / `.env.prod`**: Supply public non-secret `GOOGLE_WEB_CLIENT_ID` (used as `serverClientId` on Android so `idToken` is always issued) and optional `GOOGLE_IOS_CLIENT_ID`.
+- **Android**: Place `google-services.json` (with debug & release SHA-1/SHA-256 registered in Firebase Console for `com.vifutbol.vifutbol.dev` and `com.vifutbol.vifutbol`) in `android/app/` (or flavor dirs `android/app/src/dev/` and `android/app/src/prod/`).
+- **iOS**: Place `GoogleService-Info.plist` in `ios/Runner/` and add `REVERSED_CLIENT_ID` under `CFBundleURLTypes` in `ios/Runner/Info.plist`.
+

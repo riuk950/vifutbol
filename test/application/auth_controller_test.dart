@@ -731,5 +731,115 @@ void main() {
         },
       );
     });
+
+    group('HU 31.3 - signInWithGoogle', () {
+      test(
+        'new Google user transitions to needsOnboarding, returning user goes to authenticated',
+        () async {
+          when(
+            () => mockRepository.signInWithGoogle(),
+          ).thenAnswer((_) async => testSession);
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+
+          final newOk = await controller.signInWithGoogle();
+          expect(newOk, isTrue);
+          expect(controller.state.status, AuthStatus.needsOnboarding);
+          expect(controller.state.session, equals(testSession));
+          expect(controller.state.lastFailure, isNull);
+
+          final onboardedSession = testSession.copyWith(
+            user: testAccount.copyWith(onboardingCompleted: true),
+          );
+          when(
+            () => mockRepository.signInWithGoogle(),
+          ).thenAnswer((_) async => onboardedSession);
+
+          final returningOk = await controller.signInWithGoogle();
+          expect(returningOk, isTrue);
+          expect(controller.state.status, AuthStatus.authenticated);
+        },
+      );
+
+      test(
+        'manual cancellation returns false cleanly with null failure and drafts preserved',
+        () async {
+          when(
+            () => mockRepository.signInWithGoogle(),
+          ).thenAnswer((_) async => null);
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+          controller.updateDrafts(
+            email: 'borrador@vifutbol.com',
+            fullName: 'Jugador Borrador',
+          );
+
+          final result = await controller.signInWithGoogle();
+
+          expect(result, isFalse);
+          expect(controller.state.isSubmitting, isFalse);
+          expect(controller.state.lastFailure, isNull);
+          expect(controller.state.draftEmail, 'borrador@vifutbol.com');
+          expect(controller.state.draftFullName, 'Jugador Borrador');
+        },
+      );
+
+      test(
+        'offline/provider errors set lastFailure without incrementing failedAttempts and single-flight blocks double tap',
+        () async {
+          when(() => mockRepository.signInWithGoogle()).thenThrow(
+            const OfflineAuthOperationFailure(
+              'No hay conexión a internet para iniciar sesión con Google.',
+            ),
+          );
+
+          controller = AuthController(
+            authRepository: mockRepository,
+            authenticateUserUseCase: authenticateUserUseCase,
+          );
+          addTearDown(controller.dispose);
+          await Future<void>.delayed(Duration.zero);
+
+          final errResult = await controller.signInWithGoogle();
+          expect(errResult, isFalse);
+          expect(controller.state.failedAttempts, 0);
+          expect(controller.state.isLockedOut, isFalse);
+          expect(
+            controller.state.lastFailure,
+            isA<OfflineAuthOperationFailure>(),
+          );
+
+          // Single-flight test
+          when(() => mockRepository.signInWithGoogle()).thenAnswer((_) async {
+            await Future<void>.delayed(const Duration(milliseconds: 30));
+            return testSession;
+          });
+
+          // Simulate prior password lockout; Google sign-in must still proceed and clear it.
+          controller.state = controller.state.copyWith(
+            failedAttempts: 5,
+            lockedUntil: () => DateTime.now().add(const Duration(seconds: 60)),
+          );
+
+          final f1 = controller.signInWithGoogle();
+          final f2 = controller.signInWithGoogle();
+          final results = await Future.wait([f1, f2]);
+
+          expect(results, [true, false]);
+          expect(controller.state.failedAttempts, 0);
+          expect(controller.state.isLockedOut, isFalse);
+        },
+      );
+    });
   });
 }

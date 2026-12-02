@@ -93,6 +93,12 @@ class AuthenticateUserUseCase {
     return _authRepository.continueAsGuestFan();
   }
 
+  /// Authenticates via federated Google account selection (backed by Firebase Auth).
+  /// Returns `null` if the user cancels the account chooser manually.
+  Future<AuthSession?> signInWithGoogle() async {
+    return _authRepository.signInWithGoogle();
+  }
+
   /// Re-dispatches the email verification message for a pending account.
   Future<void> resendVerificationEmail({required String email}) async {
     final normalizedEmail = email.trim().toLowerCase();

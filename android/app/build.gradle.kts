@@ -87,3 +87,13 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+val hasGoogleServicesConfig = listOf(
+    "google-services.json",
+    "src/dev/google-services.json",
+    "src/prod/google-services.json",
+).any { file(it).exists() }
+
+if (hasGoogleServicesConfig) {
+    apply(plugin = "com.google.gms.google-services")
+}

@@ -137,6 +137,47 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AuthSession?> signInWithGoogle() async {
+    final conn = await connectivity.checkConnectivity();
+    if (conn.isDisconnected) {
+      throw const OfflineAuthOperationFailure(
+        'No hay conexión a internet para iniciar sesión con Google.',
+      );
+    }
+
+    const email = 'google.user@vifutbol.local';
+    final accounts = await _getStoredAccounts();
+    final now = DateTime.now();
+    final account =
+        accounts[email] ??
+        UserAccount(
+          id: 'google-user-${now.millisecondsSinceEpoch}',
+          fullName: 'Usuario Google',
+          email: email,
+          activeRole: UserRole.fan,
+          authorizedRoles: const {UserRole.fan},
+          isGuestFan: false,
+          onboardingCompleted: false,
+        );
+
+    if (!accounts.containsKey(email)) {
+      accounts[email] = account;
+      await _saveAccounts(accounts);
+    }
+
+    final sessionId = 'session-${now.millisecondsSinceEpoch}';
+    final session = AuthSession(
+      sessionId: sessionId,
+      user: account,
+      sessionToken: 'token-$sessionId-${account.id}',
+      authenticatedAt: now,
+    );
+
+    await storage.writeString(_sessionKey, jsonEncode(session.toJson()));
+    return session;
+  }
+
+  @override
   Future<AuthSession> continueAsGuestFan() async {
     final now = DateTime.now();
     final guestId = 'guest-${now.millisecondsSinceEpoch}';

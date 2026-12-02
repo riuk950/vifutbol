@@ -274,5 +274,27 @@ void main() {
         expect(inMemoryStore['auth_session'], isNotNull);
       });
     });
+
+    group('HU 31.3 - LocalAuthRepository.signInWithGoogle', () {
+      test('signInWithGoogle authenticates online and rejects offline', () async {
+        when(
+          () => mockConnectivity.checkConnectivity(),
+        ).thenAnswer((_) async => NetworkConnectionStatus.disconnected);
+
+        await expectLater(
+          () => devRepo.signInWithGoogle(),
+          throwsA(isA<OfflineAuthOperationFailure>()),
+        );
+
+        when(
+          () => mockConnectivity.checkConnectivity(),
+        ).thenAnswer((_) async => NetworkConnectionStatus.connected);
+
+        final session = await devRepo.signInWithGoogle();
+        expect(session, isNotNull);
+        expect(session!.user.email, 'google.user@vifutbol.local');
+        expect(inMemoryStore['auth_session'], isNotNull);
+      });
+    });
   });
 }

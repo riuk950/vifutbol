@@ -4736,4 +4736,19 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authEmailVerifiedSuccess =>
       '¡Correo verificado! Bienvenido a ViFutbol.';
+
+  @override
+  String get authContinueWithGoogle => 'Continuar con Google';
+
+  @override
+  String get authErrorGoogleOffline =>
+      'No hay conexión a internet para iniciar sesión con Google.';
+
+  @override
+  String get authErrorGoogleUnavailable =>
+      'El inicio de sesión con Google no está disponible en este dispositivo en este momento.';
+
+  @override
+  String get authErrorGoogleFailed =>
+      'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.';
 }

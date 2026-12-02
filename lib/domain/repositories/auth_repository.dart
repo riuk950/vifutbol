@@ -34,6 +34,10 @@ abstract class AuthRepository {
     required String code,
   });
 
+  /// Authenticates via federated Google account selection (backed by Firebase Auth)
+  /// and returns a hydrated [AuthSession], or `null` when manually cancelled.
+  Future<AuthSession?> signInWithGoogle();
+
   /// Creates and persists an offline guest session assigned to [UserRole.fan].
   /// Operates seamlessly without network connectivity.
   Future<AuthSession> continueAsGuestFan();

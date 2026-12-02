@@ -455,6 +455,60 @@ class AuthController extends StateNotifier<AuthFlowState> {
     }
   }
 
+  /// Attempts federated Google sign-in with single-flight protection.
+  /// Not blocked by password lockout; returns `false` on cancel or error.
+  Future<bool> signInWithGoogle() async {
+    if (state.isSubmitting) return false;
+
+    state = state.copyWith(isSubmitting: true, lastFailure: () => null);
+
+    try {
+      final session = await authenticateUserUseCase.signInWithGoogle();
+      if (!mounted) return false;
+
+      if (session == null) {
+        // User manually dismissed the Google account chooser.
+        state = state.copyWith(isSubmitting: false, lastFailure: () => null);
+        return false;
+      }
+
+      _lockoutTicker?.cancel();
+      _stopResendCooldownTicker();
+      state = state.copyWith(
+        status: session.user.onboardingCompleted
+            ? AuthStatus.authenticated
+            : AuthStatus.needsOnboarding,
+        session: () => session,
+        isSubmitting: false,
+        failedAttempts: 0,
+        lockedUntil: () => null,
+        draftFullName: '',
+        draftEmail: '',
+        lastFailure: () => null,
+        clearPendingVerificationEmail: true,
+        pendingVerificationFromLogin: false,
+        clearResendCooldownUntil: true,
+        isResendingVerification: false,
+        isVerifyingCode: false,
+        resendSuccessNotice: false,
+      );
+      return true;
+    } on AppFailure catch (e) {
+      if (!mounted) return false;
+      state = state.copyWith(isSubmitting: false, lastFailure: () => e);
+      return false;
+    } catch (_) {
+      if (!mounted) return false;
+      state = state.copyWith(
+        isSubmitting: false,
+        lastFailure: () => const InvalidCredentialsFailure(
+          'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.',
+        ),
+      );
+      return false;
+    }
+  }
+
   /// Authenticates immediately as an offline guest fan.
   Future<bool> continueAsGuestFan() async {
     if (state.isSubmitting) return false;

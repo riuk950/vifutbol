@@ -4,6 +4,7 @@ import '../../domain/entities/auth_flow_state.dart';
 import '../../domain/entities/role_permission_matrix.dart';
 import '../../domain/entities/user_role.dart';
 import '../../domain/repositories/auth_repository.dart';
+import '../../infrastructure/auth/google_firebase_auth_data_source.dart';
 import '../../infrastructure/auth/local_auth_repository.dart';
 import '../../infrastructure/auth/supabase_auth_repository.dart';
 import '../controllers/auth_controller.dart';
@@ -12,12 +13,22 @@ import '../use_cases/delete_account_use_case.dart';
 import 'foundation_providers.dart';
 import 'supabase_providers.dart';
 
+/// Provider exposing the federated Google + FirebaseAuth data source.
+final googleFirebaseAuthDataSourceProvider =
+    Provider<GoogleFirebaseAuthDataSource>((ref) {
+      final config = ref.watch(environmentConfigProvider);
+      return DefaultGoogleFirebaseAuthDataSource(
+        googleAuthConfig: config.googleAuth,
+      );
+    });
+
 /// Provider exposing the concrete [AuthRepository] implementation.
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   final storage = ref.watch(localStorageRepositoryProvider);
   final connectivity = ref.watch(connectivityRepositoryProvider);
   final config = ref.watch(environmentConfigProvider);
   final supabaseClient = ref.watch(supabaseClientProvider);
+  final googleDataSource = ref.watch(googleFirebaseAuthDataSourceProvider);
 
   if (config.supabase.isConfigured && supabaseClient != null) {
     return SupabaseAuthRepository(
@@ -25,6 +36,7 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
       storage: storage,
       connectivity: connectivity,
       config: config,
+      googleAuthDataSource: googleDataSource,
     );
   }
 

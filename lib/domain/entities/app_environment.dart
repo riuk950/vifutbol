@@ -50,6 +50,44 @@ class SupabaseConfig {
   }
 }
 
+/// Public non-secret OAuth client configuration for federated Google Sign-In.
+class GoogleAuthConfig {
+  final String webClientId;
+  final String iosClientId;
+
+  const GoogleAuthConfig({
+    this.webClientId = '',
+    this.iosClientId = '',
+  });
+
+  const GoogleAuthConfig.empty() : webClientId = '', iosClientId = '';
+
+  bool get hasWebClientId => webClientId.trim().isNotEmpty;
+  bool get hasIosClientId => iosClientId.trim().isNotEmpty;
+
+  Map<String, dynamic> toSafeDiagnosticMap() {
+    return {
+      'hasWebClientId': hasWebClientId,
+      'hasIosClientId': hasIosClientId,
+    };
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is GoogleAuthConfig &&
+          runtimeType == other.runtimeType &&
+          webClientId == other.webClientId &&
+          iosClientId == other.iosClientId;
+
+  @override
+  int get hashCode => Object.hash(webClientId, iosClientId);
+
+  @override
+  String toString() =>
+      'GoogleAuthConfig(hasWebClientId: $hasWebClientId, hasIosClientId: $hasIosClientId)';
+}
+
 /// Immutable configuration and isolation contract for application environments.
 class EnvironmentConfig {
   final AppEnvironment environment;
@@ -59,6 +97,7 @@ class EnvironmentConfig {
   final String apiAnonKey;
   final bool showEnvironmentBanner;
   final SupabaseConfig supabase;
+  final GoogleAuthConfig googleAuth;
 
   const EnvironmentConfig._({
     required this.environment,
@@ -68,6 +107,7 @@ class EnvironmentConfig {
     required this.apiAnonKey,
     required this.showEnvironmentBanner,
     required this.supabase,
+    this.googleAuth = const GoogleAuthConfig.empty(),
   });
 
   /// Resolves an environment variable checking [dotenv] first, then [--dart-define],
@@ -89,6 +129,7 @@ class EnvironmentConfig {
     String apiBaseUrl = 'https://dev-api.vifutbol.com',
     String apiAnonKey = 'dev-anon-key-vifutbol',
     SupabaseConfig? supabase,
+    GoogleAuthConfig? googleAuth,
   }) {
     _validatePrefix(AppEnvironment.development, localStoragePrefix);
     final resolvedSupabase =
@@ -105,6 +146,12 @@ class EnvironmentConfig {
           ),
         );
     _validateSupabase(AppEnvironment.development, resolvedSupabase);
+    final resolvedGoogleAuth =
+        googleAuth ??
+        GoogleAuthConfig(
+          webClientId: _resolveEnvVar('GOOGLE_WEB_CLIENT_ID', defaultValue: ''),
+          iosClientId: _resolveEnvVar('GOOGLE_IOS_CLIENT_ID', defaultValue: ''),
+        );
 
     return EnvironmentConfig._(
       environment: AppEnvironment.development,
@@ -114,6 +161,7 @@ class EnvironmentConfig {
       apiAnonKey: apiAnonKey,
       showEnvironmentBanner: true,
       supabase: resolvedSupabase,
+      googleAuth: resolvedGoogleAuth,
     );
   }
 
@@ -124,6 +172,7 @@ class EnvironmentConfig {
     String apiBaseUrl = 'https://api.vifutbol.com',
     String apiAnonKey = 'prod-anon-key-vifutbol',
     SupabaseConfig? supabase,
+    GoogleAuthConfig? googleAuth,
   }) {
     _validatePrefix(AppEnvironment.production, localStoragePrefix);
     final resolvedSupabase =
@@ -134,6 +183,12 @@ class EnvironmentConfig {
           schema: _resolveEnvVar('SUPABASE_SCHEMA', defaultValue: 'vifutbolprod'),
         );
     _validateSupabase(AppEnvironment.production, resolvedSupabase);
+    final resolvedGoogleAuth =
+        googleAuth ??
+        GoogleAuthConfig(
+          webClientId: _resolveEnvVar('GOOGLE_WEB_CLIENT_ID', defaultValue: ''),
+          iosClientId: _resolveEnvVar('GOOGLE_IOS_CLIENT_ID', defaultValue: ''),
+        );
 
     return EnvironmentConfig._(
       environment: AppEnvironment.production,
@@ -143,6 +198,7 @@ class EnvironmentConfig {
       apiAnonKey: apiAnonKey,
       showEnvironmentBanner: false,
       supabase: resolvedSupabase,
+      googleAuth: resolvedGoogleAuth,
     );
   }
 
@@ -239,6 +295,7 @@ class EnvironmentConfig {
         'teamCrests': teamCrestsBucket,
       },
       'supabase': supabase.toSafeDiagnosticMap(),
+      'googleAuth': googleAuth.toSafeDiagnosticMap(),
     };
   }
 
