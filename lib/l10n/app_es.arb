@@ -5969,5 +5969,25 @@
   "authErrorGoogleFailed": "No se pudo completar el inicio de sesión con Google. Intenta nuevamente.",
   "@authErrorGoogleFailed": {
     "description": "Mensaje de error genérico tras un fallo en el inicio de sesión con Google"
+  },
+  "pushNotificationChannelName": "Alertas de partidos y torneos",
+  "@pushNotificationChannelName": {
+    "description": "Nombre del canal de notificaciones push de alta importancia en Android"
+  },
+  "pushNotificationChannelDescription": "Notificaciones en tiempo real de partidos asignados, goles, favoritos, solicitudes y noticias oficiales.",
+  "@pushNotificationChannelDescription": {
+    "description": "Descripción del canal de notificaciones push de alta importancia en Android"
+  },
+  "pushFallbackResourceUnavailable": "El evento o recurso de esta notificación ya no está disponible.",
+  "@pushFallbackResourceUnavailable": {
+    "description": "Aviso breve cuando el usuario abre una notificación cuyo recurso fue eliminado"
+  },
+  "pushFallbackRoleUnauthorized": "Cambia al rol autorizado o verifica tu cuenta para ver este recurso.",
+  "@pushFallbackRoleUnauthorized": {
+    "description": "Aviso breve cuando el rol activo no tiene acceso al destino de una notificación"
+  },
+  "pushFallbackInvalidTarget": "No se pudo abrir el destino de la notificación; consulta tus alertas internas.",
+  "@pushFallbackInvalidTarget": {
+    "description": "Aviso breve cuando una notificación tiene un destino desconocido o incompleto"
   }
 }

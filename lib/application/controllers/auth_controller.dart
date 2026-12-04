@@ -19,6 +19,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
     required this.authRepository,
     required this.authenticateUserUseCase,
     DeleteAccountUseCase? deleteAccountUseCase,
+    this._onClearPushToken,
   }) : deleteAccountUseCase =
            deleteAccountUseCase ?? DeleteAccountUseCase(authRepository),
        super(const AuthFlowState()) {
@@ -31,6 +32,7 @@ class AuthController extends StateNotifier<AuthFlowState> {
   final AuthRepository authRepository;
   final AuthenticateUserUseCase authenticateUserUseCase;
   final DeleteAccountUseCase deleteAccountUseCase;
+  final Future<void> Function()? _onClearPushToken;
   Timer? _lockoutTicker;
   Timer? _resendCooldownTicker;
   StreamSubscription<AuthSession?>? _sessionStateSubscription;
@@ -669,6 +671,11 @@ class AuthController extends StateNotifier<AuthFlowState> {
     state = state.copyWith(isSubmitting: true, lastFailure: () => null);
 
     try {
+      if (_onClearPushToken != null) {
+        try {
+          await _onClearPushToken();
+        } catch (_) {}
+      }
       await deleteAccountUseCase(user: currentSession.user);
       _lockoutTicker?.cancel();
       _stopResendCooldownTicker();
@@ -697,6 +704,11 @@ class AuthController extends StateNotifier<AuthFlowState> {
   Future<void> signOut() async {
     _lockoutTicker?.cancel();
     _stopResendCooldownTicker();
+    if (_onClearPushToken != null) {
+      try {
+        await _onClearPushToken();
+      } catch (_) {}
+    }
     try {
       await authRepository.signOut();
     } catch (_) {}

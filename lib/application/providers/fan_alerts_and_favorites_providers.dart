@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:vifutbol/application/controllers/fan_alerts_and_favorites_controllers.dart';
 import 'package:vifutbol/application/providers/foundation_providers.dart';
+import 'package:vifutbol/application/providers/push_notifications_providers.dart';
 import 'package:vifutbol/application/providers/supabase_providers.dart';
 import 'package:vifutbol/application/providers/sync_providers.dart';
 import 'package:vifutbol/application/use_cases/fan_favorites_and_alerts_use_cases.dart';
@@ -12,7 +13,6 @@ import 'package:vifutbol/infrastructure/repositories/hybrid_fan_favorites_reposi
 import 'package:vifutbol/infrastructure/repositories/hybrid_match_alerts_repository.dart';
 import 'package:vifutbol/infrastructure/repositories/local_fan_favorites_repository.dart';
 import 'package:vifutbol/infrastructure/repositories/local_match_alerts_repository.dart';
-import 'package:vifutbol/infrastructure/services/local_notification_service.dart';
 
 final fanFavoritesRepositoryProvider = Provider<FanFavoritesRepository>((ref) {
   final storage = ref.watch(localStorageRepositoryProvider);
@@ -76,12 +76,7 @@ final matchAlertsRepositoryProvider = Provider<MatchAlertsRepository>((ref) {
 });
 
 final notificationServiceProvider = Provider<NotificationService>((ref) {
-  final storage = ref.watch(localStorageRepositoryProvider);
-  final alertsRepo = ref.watch(matchAlertsRepositoryProvider);
-  return LocalNotificationService(
-    storage: storage,
-    alertsRepository: alertsRepo,
-  );
+  return ref.watch(fcmNotificationServiceProvider);
 });
 
 final toggleFanFavoriteTeamUseCaseProvider =

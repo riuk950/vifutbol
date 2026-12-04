@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_native_splash/flutter_native_splash.dart';
@@ -12,6 +13,7 @@ import 'package:vifutbol/application/providers/supabase_providers.dart';
 import 'package:vifutbol/application/use_cases/initialize_app_foundation_use_case.dart';
 import 'package:vifutbol/domain/entities/app_environment.dart';
 import 'package:vifutbol/infrastructure/connectivity/platform_connectivity_repository.dart';
+import 'package:vifutbol/infrastructure/services/fcm_background_handler.dart';
 import 'package:vifutbol/infrastructure/storage/hive_local_storage_repository.dart';
 import 'package:vifutbol/presentation/app.dart';
 import 'package:vifutbol/presentation/navigation/app_router.dart';
@@ -48,6 +50,7 @@ Future<ProviderContainer> bootstrapApp(
     if (Firebase.apps.isEmpty) {
       await Firebase.initializeApp();
     }
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
   } catch (e) {
     debugPrint('[Firebase] Inicialización omitida en este entorno: $e');
   }

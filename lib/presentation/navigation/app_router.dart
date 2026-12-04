@@ -39,6 +39,10 @@ import 'package:vifutbol/presentation/venues/venue_form_screen.dart';
 /// Fluro router configuration for App Shell navigation.
 class AppRouter {
   static final FluroRouter router = FluroRouter();
+  static final GlobalKey<NavigatorState> navigatorKey =
+      GlobalKey<NavigatorState>();
+  static final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey =
+      GlobalKey<ScaffoldMessengerState>();
   static bool _isConfigured = false;
 
   static Widget _smoothSlideFadeTransition(

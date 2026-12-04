@@ -14,6 +14,8 @@ class App extends StatelessWidget {
     return MaterialApp(
       title: 'vifutbol',
       debugShowCheckedModeBanner: false,
+      navigatorKey: AppRouter.navigatorKey,
+      scaffoldMessengerKey: AppRouter.scaffoldMessengerKey,
       theme: KickPulseTheme.darkTheme,
       localizationsDelegates: const [
         AppLocalizations.delegate,
