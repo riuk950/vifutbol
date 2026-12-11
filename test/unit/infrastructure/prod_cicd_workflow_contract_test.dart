@@ -130,8 +130,8 @@ void main() {
       }
     });
 
-    test('pins deterministic Java 17 and Flutter 3.44.0 with cache enabled', () {
-      expect(prodWorkflow, contains("java-version: '17'"));
+    test('pins deterministic Java 21 and Flutter 3.44.0 with cache enabled', () {
+      expect(prodWorkflow, contains("java-version: '21'"));
       expect(prodWorkflow, contains("flutter-version: '3.44.0'"));
       expect(prodWorkflow, contains('cache: true'));
     });
