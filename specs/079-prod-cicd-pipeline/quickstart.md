@@ -77,3 +77,17 @@ flutter test
    - `distribution_channel = none` to compile & archive signed APK + AAB without publishing, OR
    - `distribution_channel = play_console` (or `both`) with `play_track = internal | alpha | beta | production` once `PLAY_CONSOLE_SERVICE_ACCOUNT_JSON` is configured.
 3. Confirm only the selected channel(s) run and that Spanish `whatsnew-es-419` / `whatsnew-es-ES` notes are uploaded to Google Play Console.
+
+---
+
+## 5. Live Verification Record (`T019`)
+
+- **Date**: `2026-12-02`
+- **Workflow Run**: `#46971095830` (`run_number: 4`, commit `39ed858` on `main`, `event: push`)
+- **URL**: `https://github.com/riuk950/vifutbol/actions/runs/46971095830`
+- **Duration**: `12m 16s` (`21:08:41Z` → `21:20:57Z`, well within `SC-004` `< 20 min`)
+- **Result**: **SUCCESS** (`Preflight PROD Secrets & Channel Resolution` + `Quality Gate, Build Signed APK & AAB, and Distribute PROD`)
+- **Verified Artifacts**:
+  - `vifutbol-prod-apk-4` (`56,473,584` bytes, non-debug release signature verified)
+  - `vifutbol-prod-aab-4` (`91,707,515` bytes, non-debug release signature verified)
+- **Distribution**: Signed PROD APK (`1.0.0+1004`) distributed to Firebase App Distribution group `testers-prod` with Spanish release notes, and ephemeral credentials cleaned up (`if: always()`).

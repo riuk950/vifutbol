@@ -10,6 +10,7 @@ import '../../infrastructure/auth/supabase_auth_repository.dart';
 import '../controllers/auth_controller.dart';
 import '../use_cases/authenticate_user_use_case.dart';
 import '../use_cases/delete_account_use_case.dart';
+import 'push_notifications_providers.dart';
 import 'foundation_providers.dart';
 import 'supabase_providers.dart';
 
@@ -72,6 +73,27 @@ final authControllerProvider =
         authRepository: repository,
         authenticateUserUseCase: useCase,
         deleteAccountUseCase: deleteAccountUseCase,
+        onClearPushToken: () async {
+          final tokenRepo = ref.read(devicePushTokenRepositoryProvider);
+          final gateway = ref.read(pushMessagingGatewayProvider);
+          final cached =
+              (await tokenRepo.getCachedToken()) ?? (await gateway.getToken());
+          if (cached != null && cached.trim().isNotEmpty) {
+            final clean = cached.trim();
+            try {
+              await tokenRepo
+                  .deleteToken(token: clean)
+                  .timeout(const Duration(seconds: 3));
+              await tokenRepo.clearPendingRemovalToken();
+            } catch (_) {
+              await tokenRepo.savePendingRemovalToken(clean);
+            }
+          }
+          await tokenRepo.clearCachedToken();
+          try {
+            await gateway.deleteToken();
+          } catch (_) {}
+        },
       );
     });
 

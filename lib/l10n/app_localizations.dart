@@ -8205,6 +8205,36 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.'**
   String get authErrorGoogleFailed;
+
+  /// Nombre del canal de notificaciones push de alta importancia en Android
+  ///
+  /// In es, this message translates to:
+  /// **'Alertas de partidos y torneos'**
+  String get pushNotificationChannelName;
+
+  /// Descripción del canal de notificaciones push de alta importancia en Android
+  ///
+  /// In es, this message translates to:
+  /// **'Notificaciones en tiempo real de partidos asignados, goles, favoritos, solicitudes y noticias oficiales.'**
+  String get pushNotificationChannelDescription;
+
+  /// Aviso breve cuando el usuario abre una notificación cuyo recurso fue eliminado
+  ///
+  /// In es, this message translates to:
+  /// **'El evento o recurso de esta notificación ya no está disponible.'**
+  String get pushFallbackResourceUnavailable;
+
+  /// Aviso breve cuando el rol activo no tiene acceso al destino de una notificación
+  ///
+  /// In es, this message translates to:
+  /// **'Cambia al rol autorizado o verifica tu cuenta para ver este recurso.'**
+  String get pushFallbackRoleUnauthorized;
+
+  /// Aviso breve cuando una notificación tiene un destino desconocido o incompleto
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo abrir el destino de la notificación; consulta tus alertas internas.'**
+  String get pushFallbackInvalidTarget;
 }
 
 class _AppLocalizationsDelegate

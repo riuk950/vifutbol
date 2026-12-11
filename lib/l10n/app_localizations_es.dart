@@ -4751,4 +4751,23 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get authErrorGoogleFailed =>
       'No se pudo completar el inicio de sesión con Google. Intenta nuevamente.';
+
+  @override
+  String get pushNotificationChannelName => 'Alertas de partidos y torneos';
+
+  @override
+  String get pushNotificationChannelDescription =>
+      'Notificaciones en tiempo real de partidos asignados, goles, favoritos, solicitudes y noticias oficiales.';
+
+  @override
+  String get pushFallbackResourceUnavailable =>
+      'El evento o recurso de esta notificación ya no está disponible.';
+
+  @override
+  String get pushFallbackRoleUnauthorized =>
+      'Cambia al rol autorizado o verifica tu cuenta para ver este recurso.';
+
+  @override
+  String get pushFallbackInvalidTarget =>
+      'No se pudo abrir el destino de la notificación; consulta tus alertas internas.';
 }
